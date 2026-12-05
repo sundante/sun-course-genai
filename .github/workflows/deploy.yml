@@ -11,23 +11,21 @@ on:
       - ".claude/**"
   workflow_dispatch:
     inputs:
-      fresh:
-        description: "Re-upload all files without wiping the live site (normally leave off)"
+      dry_run:
+        description: "Only list what would be uploaded and deleted"
         type: boolean
         default: false
 
-# One deploy at a time; a newer push waits instead of racing the FTP sync
+# One deploy at a time; a newer push waits instead of racing the running one
 concurrency:
   group: deploy-hostinger
   cancel-in-progress: false
 
 jobs:
   build-and-deploy:
-    name: Build & Incremental Deploy
+    name: Build & Deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      FRESH: ${{ github.event.inputs.fresh == 'true' }}
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -58,19 +56,23 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Test deployment scripts
-        run: python3 -m unittest discover -s scripts/tests -v
-
       - name: Validate smoke-test targets
         run: python3 scripts/smoke-test.py --local
 
-      - name: Deploy changed files (4 parallel connections)
+      - name: Set up SSH
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_SERVER_DIR: /domains/sunmintz.com/public_html/learngenai/
-        run: python3 scripts/deploy.py
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/hostinger_deploy)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy over SSH
+        env:
+          SSH_TARGET: ${{ secrets.HOSTINGER_SSH_TARGET }}
+        run: scripts/deploy.sh ${{ github.event.inputs.dry_run == 'true' && '--dry-run --itemize-changes' || '' }}
 
       - name: Smoke test
+        if: github.event.inputs.dry_run != 'true'
         run: python3 scripts/smoke-test.py
