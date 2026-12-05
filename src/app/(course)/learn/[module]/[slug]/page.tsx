@@ -65,11 +65,11 @@ export default async function CoursePage({ params }: Props) {
   return (
     <div className="flex flex-col min-h-full">
       <VisitTracker href={page.href} title={page.title} module={page.module} />
-      <div className="bg-sun-bg border-b border-sun-yellow px-6 lg:px-8 py-3">
-        <p className="text-xs font-bold uppercase tracking-widest text-sun-amber mb-0.5">
+      <div className="bg-sun-bg border-b border-sun-line px-6 lg:px-8 py-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sun-subtle mb-1">
           {moduleLabel}
         </p>
-        <h1 className="text-base font-bold text-sun-dark tracking-tight leading-tight">
+        <h1 className="font-display text-xl font-semibold text-sun-dark tracking-[-0.02em] leading-tight">
           {page.title}
         </h1>
       </div>
@@ -92,8 +92,8 @@ export default async function CoursePage({ params }: Props) {
       </div>
 
       {/* Sticky prev/next + disclaimer footer */}
-      <div className="sticky bottom-0 z-10 bg-sun-bg border-t border-sun-yellow">
-        <div className="px-6 lg:px-8 py-3">
+      <div className="sticky bottom-0 z-10 bg-sun-bg border-t border-sun-line">
+        <div className="pl-6 lg:pl-8 pr-24 py-3">
           <PageNav prev={prev} next={next} className="flex justify-between" />
         </div>
         <div className="border-t border-sun-yellow-bdr">

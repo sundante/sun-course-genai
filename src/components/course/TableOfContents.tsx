@@ -28,8 +28,8 @@ export function TableOfContents({ toc }: Props) {
   }, [toc]);
 
   return (
-    <div className="sticky top-20 py-3 px-2 overflow-y-auto max-h-[calc(100vh-6rem)] bg-sun-bg border border-sun-yellow rounded-lg">
-      <p className="text-xs font-bold uppercase tracking-widest text-sun-muted mb-4 px-1">
+    <div className="sticky top-20 py-4 px-3 overflow-y-auto max-h-[calc(100vh-6rem)] bg-sun-surface border border-glass-card-border rounded-2xl shadow-glass-sm">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sun-subtle mb-3 px-1">
         On this page
       </p>
       <ul className="space-y-0.5">

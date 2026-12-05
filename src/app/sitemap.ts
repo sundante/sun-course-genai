@@ -12,9 +12,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const quizzes = getQuizIndex().filter((q) => q.questions > 0);
   return [
     { url: url("/"), priority: 1 },
+    { url: url("/learn"), priority: 0.9 },
     { url: url("/map"), priority: 0.8 },
     { url: url("/models"), priority: 0.8 },
     { url: url("/quiz/all"), priority: 0.5 },
+    { url: url("/terms"), priority: 0.2 },
     ...quizzes.map((q) => ({ url: url(`/quiz/${q.module.slug}`), priority: 0.4 })),
     ...getNavigationTree().flatPages.map((page) => ({ url: url(page.href), priority: 0.7 })),
   ];

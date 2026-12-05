@@ -23,7 +23,7 @@ export function Benchmarks({ onModel }: { onModel: (id: string, ids: string[]) =
             role="tab"
             aria-selected={category === c}
             onClick={() => setCategory(c)}
-            className={cn("rounded-full border px-3 py-1 text-xs font-semibold", category === c ? "bg-sun-yellow border-sun-yellow text-zinc-900" : "border-sun-yellow-bdr text-sun-dark hover:bg-sun-yellow-dim")}
+            className={cn("rounded-full border px-3 py-1 text-xs font-semibold", category === c ? "bg-sun-dark border-sun-dark text-sun-bg" : "border-glass-card-border text-sun-dark hover:bg-sun-dark/5")}
           >
             {c}
           </button>
@@ -34,7 +34,7 @@ export function Benchmarks({ onModel }: { onModel: (id: string, ids: string[]) =
           const ids = b.top.flatMap((r) => ("id" in r && r.id ? [r.id as string] : []));
           const max = b.top[0]?.score || 1;
           return (
-            <article key={b.name} className="rounded-2xl border border-sun-yellow-bdr bg-sun-surface p-4">
+            <article key={b.name} className="rounded-2xl border border-glass-card-border bg-sun-surface p-4">
               <h2 className="text-sm font-bold text-sun-dark">{b.name}</h2>
               <p className="text-xs text-sun-muted mt-0.5">{b.what}</p>
               <p className="text-[10px] text-sun-muted mt-0.5 mb-2">{b.tested} models tested{b.unit === "%" ? "" : ` · score in ${b.unit}`}</p>

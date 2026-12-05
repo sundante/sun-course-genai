@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { SunmintzNote } from "./Sunmintz";
 import type { NavItem, NavModule, NavigationTree } from "@/types/content";
 
 interface Props {
@@ -32,7 +33,7 @@ function NavLeaf({ item, index }: { item: NavItem; index?: number }) {
     return (
       <span className="flex items-baseline gap-1.5 text-sm py-1 px-3 rounded-md leading-snug cursor-default select-none">
         {index !== undefined && (
-          <span className="shrink-0 text-[10px] font-bold tabular-nums opacity-30">
+          <span className="shrink-0 font-mono text-[10px] text-sun-subtle opacity-60">
             {String(index + 1).padStart(2, "0")}
           </span>
         )}
@@ -49,12 +50,12 @@ function NavLeaf({ item, index }: { item: NavItem; index?: number }) {
       href={item.href}
       className={`flex items-baseline gap-1.5 text-sm py-1 px-3 rounded-md transition-colors leading-snug ${
         active
-          ? "bg-sun-yellow-dim text-sun-amber font-semibold"
+          ? "bg-sun-yellow-dim text-sun-dark font-semibold"
           : "text-sun-muted hover:text-sun-dark hover:bg-sun-yellow-dim"
       }`}
     >
       {index !== undefined && (
-        <span className="shrink-0 text-[10px] font-bold tabular-nums opacity-50">
+        <span className="shrink-0 font-mono text-[10px] text-sun-subtle">
           {String(index + 1).padStart(2, "0")}
         </span>
       )}
@@ -81,13 +82,13 @@ function NavSection({ item }: { item: NavItem }) {
     <div>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 w-full text-left text-xs font-semibold uppercase tracking-wider text-sun-muted py-1.5 px-1 hover:text-sun-dark transition-colors"
+        className="flex items-center gap-1.5 w-full text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-sun-subtle py-1.5 px-1 hover:text-sun-dark transition-colors"
       >
         {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
         {item.title}
       </button>
       {open && (
-        <div className="pl-2 border-l border-sun-yellow-bdr space-y-0.5">
+        <div className="ml-1.5 pl-2 border-l border-sun-line space-y-0.5">
           {item.children!.map((child, i) =>
             child.children ? <NavSection key={child.href} item={child} /> : <NavLeaf key={child.href} item={child} index={i} />
           )}
@@ -112,10 +113,10 @@ function ModuleSection({ mod }: { mod: NavModule }) {
     <div className="mb-1">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 w-full text-left text-xs font-bold uppercase tracking-widest text-sun-dark py-2 px-1 hover:text-sun-amber transition-colors"
+        className="flex items-baseline gap-2 w-full text-left text-sm font-semibold text-sun-dark py-1.5 px-1 hover:text-sun-amber transition-colors"
       >
-        {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
-        <span className="text-sun-yellow mr-0.5">{String(mod.number).padStart(2, "0")}.</span>
+        {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0 self-center text-sun-subtle" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 self-center text-sun-subtle" />}
+        <span className="font-mono text-xs font-normal text-sun-subtle">{String(mod.number).padStart(2, "0")}</span>
         {mod.title}
       </button>
       {open && (
@@ -136,7 +137,7 @@ function ModuleList({ modules }: { modules: NavModule[] }) {
       {modules.map((mod, i) => (
         <div key={mod.slug}>
           {mod.track && mod.track !== modules[i - 1]?.track && (
-            <div className={`text-[10px] font-semibold uppercase tracking-[0.18em] text-sun-muted/80 px-1 pb-0.5 ${i > 0 ? "pt-4" : "pt-1"}`}>
+            <div className={`text-[10.5px] font-semibold uppercase tracking-[0.12em] leading-snug text-sun-subtle px-1 pb-1 ${i > 0 ? "pt-5" : "pt-1"}`}>
               {mod.track}
             </div>
           )}
@@ -144,6 +145,15 @@ function ModuleList({ modules }: { modules: NavModule[] }) {
         </div>
       ))}
     </>
+  );
+}
+
+/** Way back to the course entry point, above the module list */
+function StartHere() {
+  return (
+    <Link href="/learn" className="mb-4 flex items-center justify-between rounded-lg border border-glass-card-border bg-sun-surface px-3 py-2 text-sm font-semibold text-sun-dark hover:border-sun-orange hover:text-sun-amber transition-colors">
+      All modules &amp; paths <span aria-hidden="true">→</span>
+    </Link>
   );
 }
 
@@ -185,14 +195,16 @@ export function Sidebar({ nav, mobile = false }: Props) {
   if (mobile) {
     return (
       <div className="py-5 px-4">
+        <StartHere />
         <ModuleList modules={nav.modules} />
+        <SunmintzNote className="mt-5 px-1" />
       </div>
     );
   }
 
   return (
     <aside
-      className={`hidden lg:flex flex-col border-r border-sun-yellow h-[calc(100vh-3.5rem)] sticky top-14 overflow-hidden transition-all duration-200 bg-sun-bg ${
+      className={`hidden lg:flex flex-col border-r border-sun-line h-[calc(100vh-3.5rem)] sticky top-14 overflow-hidden transition-all duration-200 bg-sun-bg ${
         collapsed ? "w-12" : "w-64"
       }`}
     >
@@ -210,9 +222,10 @@ export function Sidebar({ nav, mobile = false }: Props) {
             </button>
           </div>
           <div className="flex-1 overflow-y-auto px-4 pb-5">
+            <StartHere />
             <ModuleList modules={nav.modules} />
           </div>
-          <div className="px-4 py-2.5 border-t border-sun-yellow bg-sun-bg">
+          <div className="px-4 py-2.5 border-t border-sun-line bg-sun-bg">
             <Link href="/map" className="block text-xs font-semibold text-sun-dark hover:text-sun-amber transition-colors mb-1.5">
               Open the course map
             </Link>
@@ -222,6 +235,7 @@ export function Sidebar({ nav, mobile = false }: Props) {
             <p className="text-[10px] text-sun-wip leading-snug">
               <span className="font-semibold">WIP</span> pages are under active development - content is coming soon.
             </p>
+            <SunmintzNote className="mt-2" />
           </div>
         </>
       )}

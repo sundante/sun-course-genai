@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { Search } from "./Search";
+import { SiteNav, StartLearning } from "./SiteNav";
 import { ThemeToggle } from "./ThemeToggle";
 
 function StarIcon() {
@@ -38,13 +37,16 @@ function XIcon() {
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 bg-sun-bg border-b border-sun-yellow">
+    <header className="sticky top-0 z-40 bg-glass-nav-bg backdrop-blur-glass-md border-b border-sun-line">
       <div className="flex items-center h-14 px-4 gap-3">
-        <Link href="/" className="font-bold text-sun-dark text-sm tracking-tight shrink-0">
+        <Link href="/" className="inline-flex items-center gap-2 font-display font-semibold text-sun-dark text-lg tracking-tight shrink-0">
+          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-gradient-brand" />
           Learn GenAI
         </Link>
 
         <div className="flex-1" />
+        <SiteNav />
+        <div className="hidden xl:block flex-1" />
 
         <Search />
         <ThemeToggle />
@@ -53,7 +55,7 @@ export function Header() {
           href="https://github.com/sundante/sun-course-genai"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-sun-dark hover:bg-sun-yellow-dk rounded-md px-2.5 py-1 transition-colors shrink-0"
+          className="hidden sm:inline-flex xl:hidden 2xl:inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-sun-dark hover:bg-sun-yellow-dk rounded-md px-2.5 py-1 transition-colors shrink-0"
         >
           <StarIcon /> Github
         </a>
@@ -62,12 +64,13 @@ export function Header() {
           href="https://sunmintz.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-sun-dark hover:bg-sun-yellow-dk rounded-md px-2.5 py-1 transition-colors shrink-0"
+          className="hidden 2xl:inline text-xs font-semibold text-sun-muted hover:text-sun-dark shrink-0"
         >
           sunmintz.com
         </a>
+        <StartLearning />
 
-        <div className="hidden xl:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
+        <div className="hidden 2xl:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
           <a href="https://github.com/sundante" target="_blank" rel="noopener noreferrer"
              className="p-1.5 text-sun-muted hover:text-sun-dark hover:bg-sun-yellow-dim rounded transition-colors" title="GitHub">
             <GitHubIcon />
@@ -80,18 +83,6 @@ export function Header() {
              className="p-1.5 text-sun-muted hover:text-sun-dark hover:bg-sun-yellow-dim rounded transition-colors" title="X / Twitter">
             <XIcon />
           </a>
-        </div>
-
-        <div className="hidden md:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
-          <Link href="/map" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
-            Map
-          </Link>
-          <Link href="/models" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
-            AI Model Hub
-          </Link>
-          <Link href="/quiz/all" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
-            Quiz
-          </Link>
         </div>
       </div>
     </header>

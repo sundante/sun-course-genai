@@ -5,8 +5,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   RefreshCw, Search as SearchIcon, X, Brain, Eye, Gift, AudioLines, ImageIcon, ChevronLeft, ChevronRight,
-  LayoutGrid, GalleryHorizontal, ChevronDown, SlidersHorizontal, ExternalLink, Sparkles, BarChart3, Check,
+  LayoutGrid, GalleryHorizontal, SlidersHorizontal, ExternalLink, Sparkles, BarChart3, Check, Star, Undo2,
+  ArrowUpDown, LayoutDashboard,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  SECTIONS, addLab, countFavourites, defaultFavourites, emptyFavourites, isFavourite, labSections, parseFavourites, rankLabs, removeLabs,
+  type Favourites,
+} from "@/lib/models/favourites";
 import seedData from "@/data/models-seed.json";
 import { Benchmarks } from "./Benchmarks";
 import { News } from "./News";
@@ -21,6 +27,8 @@ const seed = seedData as Seed;
 const CACHE_KEY = "models-cache"; // { checkedAt, models }
 const HF_KEY = "models-hf"; // { [modelId]: { license, params } }
 const DASH_KEY = "models-dash-open"; // the viewer's last open / close choice
+const FAV_KEY = "models-favourites"; // favourite labs per access section
+const LAB_VIEW_KEY = "models-lab-view"; // "all" | "favourites"
 const TABS = [["models", "Models"], ["benchmarks", "Benchmarks"], ["news", "News"]] as const;
 type TabKey = (typeof TABS)[number][0];
 const SEEN_KEY = "models-last-seen"; // newest `created` the visitor has already seen
@@ -121,7 +129,7 @@ type LabSort = (typeof LAB_SORTS)[number]["key"];
 // ---------- shared styles ----------
 const ACCESS_STYLE: Record<Access, { badge: string; stripe: string }> = {
   paid: { badge: "bg-sun-coral-dim text-sun-coral-text border-sun-coral-bdr", stripe: "bg-sun-coral" },
-  "open-weight": { badge: "bg-sun-yellow-dim text-sun-amber border-sun-yellow-bdr", stripe: "bg-sun-yellow" },
+  "open-weight": { badge: "bg-sun-yellow-dim text-sun-amber border-glass-card-border", stripe: "bg-sun-yellow" },
   "open-source": {
     badge: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
     stripe: "bg-emerald-500",
@@ -130,9 +138,9 @@ const ACCESS_STYLE: Record<Access, { badge: string; stripe: string }> = {
 const pill = (active: boolean) =>
   cn(
     "rounded-full border px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap",
-    active ? "bg-sun-yellow text-zinc-900 border-sun-yellow" : "bg-sun-surface text-sun-dark border-sun-yellow-bdr hover:bg-sun-yellow-dim",
+    active ? "bg-sun-dark text-sun-bg border-sun-dark" : "bg-sun-surface text-sun-dark border-glass-card-border hover:bg-sun-dark/5",
   );
-const field = "rounded-md border border-sun-yellow-bdr bg-sun-surface px-2.5 py-1.5 text-xs text-sun-dark focus:outline-none focus:border-sun-yellow";
+const field = "rounded-md border border-glass-card-border bg-sun-surface px-2.5 py-1.5 text-xs text-sun-dark focus:outline-none focus:border-sun-orange";
 
 function AccessBadge({ access }: { access: Access }) {
   return (
@@ -147,7 +155,7 @@ function Monogram({ lab, size = "md" }: { lab: string; size?: "sm" | "md" | "lg"
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex items-center justify-center rounded-lg bg-sun-yellow-dim border border-sun-yellow-bdr font-bold text-sun-amber shrink-0",
+        "inline-flex items-center justify-center rounded-lg bg-sun-yellow-dim border border-glass-card-border font-bold text-sun-amber shrink-0",
         size === "sm" && "h-6 w-6 text-[10px]",
         size === "md" && "h-8 w-8 text-xs",
         size === "lg" && "h-12 w-12 text-base",
@@ -171,7 +179,7 @@ function Capabilities({ m, labels = false }: { m: Model; labels?: boolean }) {
     <span className={cn("inline-flex flex-wrap items-center text-sun-muted", labels ? "gap-2" : "gap-1.5")}>
       {caps.map(({ icon: Icon, label }) =>
         labels ? (
-          <span key={label} className="inline-flex items-center gap-1 rounded-full border border-sun-yellow-bdr px-2 py-0.5 text-[11px] text-sun-dark">
+          <span key={label} className="inline-flex items-center gap-1 rounded-full border border-glass-card-border px-2 py-0.5 text-[11px] text-sun-dark">
             <Icon className="h-3 w-3" /> {label}
           </span>
         ) : (
@@ -199,7 +207,7 @@ function ContextMeter({ context, max }: { context: number | null; max: number })
 function SourceLinks({ m }: { m: Model }) {
   const links = [["OpenRouter", `https://openrouter.ai/${m.id}`], ...(m.hf ? [["Hugging Face", `https://huggingface.co/${m.hf}`]] : [])];
   return links.map(([label, href]) => (
-    <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${shortName(m)} on ${label}`} title={`Open on ${label}`} className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-sun-yellow-bdr px-2.5 text-[11px] font-semibold text-sun-dark hover:bg-sun-yellow-dim">
+    <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${shortName(m)} on ${label}`} title={`Open on ${label}`} className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-glass-card-border px-2.5 text-[11px] font-semibold text-sun-dark hover:bg-sun-yellow-dim">
       {label} <ExternalLink className="h-3 w-3" />
     </a>
   ));
@@ -224,7 +232,7 @@ function ModelCard({ m, isNew, maxContext, comparing, compareFull, onOpen, onCom
     <article
       className={cn(
         "group relative flex flex-col rounded-2xl border bg-sun-surface overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-glass-glow",
-        comparing ? "border-sun-yellow ring-2 ring-sun-yellow" : "border-sun-yellow-bdr",
+        comparing ? "border-sun-yellow ring-2 ring-sun-yellow" : "border-glass-card-border",
         className,
       )}
     >
@@ -241,7 +249,7 @@ function ModelCard({ m, isNew, maxContext, comparing, compareFull, onOpen, onCom
             title={compareFull && !comparing ? `Compare holds up to ${MAX_COMPARE} models` : comparing ? "Selected for compare" : "Select to compare"}
             className={cn(
               "grid h-7 w-7 place-items-center rounded-full border-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
-              comparing ? "bg-sun-yellow border-sun-yellow text-zinc-900" : "bg-sun-surface border-sun-yellow-bdr text-sun-muted/40 hover:border-sun-yellow hover:text-sun-dark",
+              comparing ? "bg-sun-yellow border-sun-yellow text-zinc-900" : "bg-sun-surface border-glass-card-border text-sun-muted/40 hover:border-sun-yellow hover:text-sun-dark",
             )}
           >
             <Check className="h-4 w-4" strokeWidth={3} />
@@ -272,7 +280,7 @@ function ModelCard({ m, isNew, maxContext, comparing, compareFull, onOpen, onCom
         </div>
 
         {metric !== undefined && (
-          <div className={cn("flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold", metric ? "bg-sun-yellow-dim text-sun-amber" : "text-sun-muted border border-dashed border-sun-yellow-bdr")}>
+          <div className={cn("flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold", metric ? "bg-sun-yellow-dim text-sun-amber" : "text-sun-muted border border-dashed border-glass-card-border")}>
             <BarChart3 className="h-3.5 w-3.5 shrink-0" /> {metric ?? "No score published"}
           </div>
         )}
@@ -303,7 +311,7 @@ function ModelCard({ m, isNew, maxContext, comparing, compareFull, onOpen, onCom
 function Carousel({ label, children }: { label: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const scroll = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.85, behavior: "smooth" });
-  const arrow = "hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full border border-sun-yellow-bdr bg-sun-surface text-sun-dark shadow-glass-md hover:bg-sun-yellow transition-colors";
+  const arrow = "hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full border border-glass-card-border bg-sun-surface text-sun-dark shadow-glass-md hover:bg-sun-dark/5 transition-colors";
   return (
     <div className="relative">
       <div
@@ -356,19 +364,85 @@ interface LabNavProps {
   labQuery: string;
   setLabQuery: (q: string) => void;
   benchLabel: string;
+  favs: Favourites;
+  labView: "all" | "favourites";
+  onLabView: (v: "all" | "favourites") => void;
+  onStar: (lab: string) => void;
 }
 
-function LabNav({ labs, lab, setLab, totalMatches, labSort, setLabSort, labQuery, setLabQuery, benchLabel }: LabNavProps) {
+/** A compact one-row choice: the selected option slides into a dark pill. Used for every menu group. */
+function Segmented<T extends string>({ label, value, options, onChange, className, cols }: {
+  label: string;
+  value: T | null;
+  options: { value: T; label: React.ReactNode; title?: string }[];
+  onChange: (v: T) => void;
+  className?: string;
+  /** set for a grid of this many columns (rounded box); default is one row */
+  cols?: 2;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn(
+        "grid border border-glass-card-border bg-sun-surface p-0.5",
+        cols === 2 ? "grid-cols-2 gap-0.5 rounded-2xl" : "auto-cols-fr grid-flow-col rounded-full",
+        className,
+      )}
+    >
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value}
+            role="tab"
+            aria-selected={on}
+            title={o.title}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "inline-flex min-w-0 items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors",
+              cols === 2 ? "rounded-xl" : "rounded-full",
+              on ? "bg-sun-dark text-sun-bg" : "text-sun-muted hover:text-sun-dark",
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One switch for the two lab views; shared by the sidebar and the phone layout */
+function LabViewSwitch({ lab, labView, onLabView, allCount, favCount, className }: {
+  lab: string; labView: "all" | "favourites"; onLabView: (v: "all" | "favourites") => void; allCount: number; favCount: number; className?: string;
+}) {
+  return (
+    <Segmented
+      label="Lab view"
+      value={lab === "all" ? labView : null}
+      onChange={onLabView}
+      className={className}
+      options={[
+        { value: "all", label: <>All labs <span className="opacity-60">{allCount}</span></> },
+        { value: "favourites", label: <><Star className="h-3 w-3 fill-current text-sun-orange" /> Favourites <span className="opacity-60">{favCount}</span></> },
+      ]}
+    />
+  );
+}
+
+function LabNav({ labs, lab, setLab, totalMatches, labSort, setLabSort, labQuery, setLabQuery, benchLabel, favs, labView, onLabView, onStar }: LabNavProps) {
   const item = (active: boolean, dim: boolean) =>
     cn(
-      "w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors",
-      active ? "bg-sun-yellow text-zinc-900" : "text-sun-dark hover:bg-sun-yellow-dim",
+      "w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors",
+      active ? "bg-sun-dark text-sun-bg" : "text-sun-dark hover:bg-sun-dark/5",
       dim && !active && "opacity-40",
     );
   return (
     <nav aria-label="AI labs" className="space-y-0.5">
-      <div className="space-y-2 pb-3">
-        <label className="relative block">
+      <LabViewSwitch lab={lab} labView={labView} onLabView={onLabView} allCount={totalMatches} favCount={countFavourites(favs)} className="mb-2" />
+      <div className="flex gap-1.5 pb-2">
+        <label className="relative block flex-1 min-w-0">
           <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-sun-muted" />
           <input
             value={labQuery}
@@ -383,31 +457,233 @@ function LabNav({ labs, lab, setLab, totalMatches, labSort, setLabSort, labQuery
             </button>
           )}
         </label>
-        <select value={labSort} onChange={(e) => setLabSort(e.target.value as LabSort)} aria-label="Sort labs" className={cn(field, "w-full")}>
-          {LAB_SORTS.map((s) => <option key={s.key} value={s.key}>Labs: {s.label}</option>)}
-        </select>
+        <label className="relative shrink-0" title={`Sort labs: ${LAB_SORTS.find((x) => x.key === labSort)!.label}`}>
+          <ArrowUpDown className="pointer-events-none absolute left-1/2 top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 text-sun-dark" />
+          <select value={labSort} onChange={(e) => setLabSort(e.target.value as LabSort)} aria-label="Sort labs" className={cn(field, "h-full w-9 appearance-none text-transparent")}>
+            {LAB_SORTS.map((x) => <option key={x.key} value={x.key} className="text-sun-dark">Labs: {x.label}</option>)}
+          </select>
+        </label>
       </div>
-      <button onClick={() => setLab("all")} className={item(lab === "all", false)} aria-current={lab === "all"}>
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-sun-yellow-dim border border-sun-yellow-bdr text-[10px] font-bold text-sun-amber">✱</span>
-        <span className="flex-1 text-sm font-semibold">All labs</span>
-        <span className="text-[11px] font-semibold opacity-70">{totalMatches}</span>
-      </button>
-      <div className="px-2.5 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-sun-amber">
+      <div className="px-2.5 pt-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-sun-subtle">
         {labs.length} lab{labs.length === 1 ? "" : "s"} · {LAB_SORTS.find((s) => s.key === labSort)!.label}
       </div>
       {labs.length === 0 && <p className="px-2.5 py-2 text-xs text-sun-muted">No lab matches &quot;{labQuery}&quot;.</p>}
       {labs.map((l) => (
-        <button key={l.key} onClick={() => setLab(l.key)} className={item(lab === l.key, l.matches === 0)} aria-current={lab === l.key}>
-          <Monogram lab={l.key} size="sm" />
-          <span className="flex-1 min-w-0">
-            <span className="block text-sm font-semibold truncate">{providerName(l.key)}</span>
-            <span className={cn("block text-[10px] truncate", lab === l.key ? "text-zinc-700" : "text-sun-muted")}>{labSubline(l, labSort, benchLabel)}</span>
-          </span>
-          {l.fresh > 0 && <span className="h-2 w-2 rounded-full bg-sun-coral shrink-0" title={`${l.fresh} new since your last visit`} />}
-          <span className="text-[11px] font-semibold opacity-70">{l.matches}</span>
-        </button>
+        <div key={l.key} className="group relative">
+          <button onClick={() => setLab(l.key)} className={cn(item(lab === l.key, l.matches === 0), "pr-9")} aria-current={lab === l.key}>
+            <Monogram lab={l.key} size="sm" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold truncate">{providerName(l.key)}</span>
+              <span className={cn("block text-[10px] truncate", lab === l.key ? "opacity-70" : "text-sun-muted")}>{labSubline(l, labSort, benchLabel)}</span>
+            </span>
+            {l.fresh > 0 && <span className="h-2 w-2 rounded-full bg-sun-coral shrink-0" title={`${l.fresh} new since your last visit`} />}
+            <span className="text-[11px] font-semibold opacity-70">{l.matches}</span>
+          </button>
+          <StarButton on={isFavourite(favs, l.key)} name={providerName(l.key)} onClick={() => onStar(l.key)} className="absolute right-1.5 top-1/2 -translate-y-1/2" />
+        </div>
       ))}
     </nav>
+  );
+}
+
+/** Toggle a lab in or out of the favourites. Shows on hover, always when it is a favourite. */
+function StarButton({ on, name, onClick, className }: { on: boolean; name: string; onClick: () => void; className?: string }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      aria-label={on ? `Remove ${name} from favourites` : `Add ${name} to favourites`}
+      title={on ? "Remove from favourites" : "Add to favourites"}
+      className={cn(
+        "rounded-full p-1.5 transition-opacity hover:bg-sun-dark/5 focus-visible:opacity-100",
+        on ? "text-sun-orange" : "text-sun-subtle opacity-0 group-hover:opacity-100",
+        className,
+      )}
+    >
+      <Star className={cn("h-3.5 w-3.5", on && "fill-current")} />
+    </button>
+  );
+}
+
+// ---------- favourites: an in-place alternative to the all-labs rows ----------
+interface FavouritesViewProps {
+  favs: Favourites;
+  defaults: Favourites;
+  models: Model[];
+  sections: Access[];
+  rows: (section: Access, lab: string) => Model[];
+  renderModels: (label: string, list: Model[]) => React.ReactNode;
+  onChange: (next: Favourites, message: string) => void;
+  onViewLab: (lab: string) => void;
+}
+
+type Ask = { title: string; description: string; confirmLabel: string; run: () => void };
+
+function FavouritesView({ favs, defaults, models, sections, rows, renderModels, onChange, onViewLab }: FavouritesViewProps) {
+  const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const key = (s: Access, lab: string) => `${s}:${lab}`;
+  const shownKeys = sections.flatMap((s) => favs[s].map((lab) => key(s, lab)));
+  const total = countFavourites(favs);
+  const toggle = (k: string) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
+  const stopEditing = () => { setEditing(false); setPicked([]); };
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const btn = "rounded-full border border-glass-card-border px-3 py-1.5 text-xs font-semibold text-sun-dark hover:bg-sun-dark/5 disabled:opacity-40 disabled:hover:bg-transparent";
+
+  return (
+    <section aria-label="Favourite labs" className="space-y-8">
+      {/* Manage bar */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-glass-card-border bg-sun-surface px-4 py-3">
+        <Star className="h-4 w-4 fill-current text-sun-orange" />
+        {editing ? (
+          <>
+            <span className="text-sm font-semibold text-sun-dark">{picked.length} selected</span>
+            <button className={btn} onClick={() => setPicked(picked.length === shownKeys.length ? [] : shownKeys)} disabled={shownKeys.length === 0}>
+              {picked.length === shownKeys.length && shownKeys.length > 0 ? "Select none" : "Select all"}
+            </button>
+            <div className="flex-1" />
+            <button
+              className="rounded-full bg-sun-dark px-3.5 py-1.5 text-xs font-semibold text-sun-bg hover:opacity-85 disabled:opacity-40"
+              disabled={picked.length === 0}
+              onClick={() => setAsk({
+                title: `Remove ${plural(picked.length, "favourite")}?`,
+                description: "They leave your favourites. You can add them back any time with the star, or undo straight after.",
+                confirmLabel: "Remove",
+                run: () => { onChange(removeLabs(favs, picked), `Removed ${plural(picked.length, "favourite")}`); stopEditing(); },
+              })}
+            >
+              Remove selected
+            </button>
+            <button className={btn} onClick={stopEditing}>Done</button>
+          </>
+        ) : (
+          <>
+            <span className="text-sm font-semibold text-sun-dark">{plural(total, "favourite lab")}</span>
+            <span className="hidden sm:inline text-xs text-sun-muted">· star any lab to add it</span>
+            <div className="flex-1" />
+            <button className={btn} onClick={() => setEditing(true)} disabled={total === 0}>Select to remove</button>
+            <button
+              className={btn}
+              onClick={() => setAsk({
+                title: "Reset to the top 5 labs?",
+                description: "Your favourites are replaced by the top 5 labs in each section (most models first). You can undo straight after.",
+                confirmLabel: "Reset",
+                run: () => onChange(defaults, "Favourites reset to the top 5 labs"),
+              })}
+            >
+              Reset to top 5
+            </button>
+            <button
+              className={btn}
+              disabled={total === 0}
+              onClick={() => setAsk({
+                title: "Clear all favourites?",
+                description: `All ${plural(total, "favourite lab")} are removed from every section. You can undo straight after, or reset to the top 5.`,
+                confirmLabel: "Clear all",
+                run: () => onChange(emptyFavourites(), "Cleared all favourites"),
+              })}
+            >
+              Clear all
+            </button>
+          </>
+        )}
+      </div>
+
+      {sections.map((s) => {
+        const list = favs[s];
+        const candidates = rankLabs(models, s).filter((l) => !list.includes(l));
+        return (
+          <div key={s} className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3 border-b border-glass-card-border pb-2">
+              <AccessBadge access={s} />
+              <h2 className="font-display text-lg font-semibold text-sun-dark">{ACCESS_LABEL[s]}</h2>
+              <span className="text-xs text-sun-muted">{plural(list.length, "lab")}</span>
+              <div className="flex-1" />
+              {candidates.length > 0 && (
+                <select
+                  value=""
+                  onChange={(e) => e.target.value && onChange(addLab(favs, e.target.value, [s]), `Added ${providerName(e.target.value)} to ${ACCESS_LABEL[s]}`)}
+                  aria-label={`Add a lab to ${ACCESS_LABEL[s]} favourites`}
+                  className={cn(field, "rounded-full")}
+                >
+                  <option value="">+ Add a lab</option>
+                  {candidates.map((l) => <option key={l} value={l}>{providerName(l)}</option>)}
+                </select>
+              )}
+              {list.length > 0 && !editing && (
+                <button
+                  className="text-xs font-semibold text-sun-muted hover:text-sun-dark"
+                  onClick={() => setAsk({
+                    title: `Clear ${ACCESS_LABEL[s]} favourites?`,
+                    description: `${plural(list.length, "lab")} leave this section. Other sections are not touched. You can undo straight after.`,
+                    confirmLabel: "Clear section",
+                    run: () => onChange({ ...favs, [s]: [] }, `Cleared ${ACCESS_LABEL[s]} favourites`),
+                  })}
+                >
+                  Clear section
+                </button>
+              )}
+            </div>
+
+            {list.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-glass-card-border p-6 text-center text-sm text-sun-muted">
+                No {ACCESS_LABEL[s].toLowerCase()} favourites yet. Star a lab, pick one from <b>+ Add a lab</b>, or{" "}
+                <button
+                  className="font-semibold text-sun-dark underline underline-offset-2 hover:text-sun-amber"
+                  onClick={() => onChange({ ...favs, [s]: defaults[s] }, `Added the top ${defaults[s].length} ${ACCESS_LABEL[s]} labs`)}
+                >
+                  add the top {defaults[s].length}
+                </button>.
+              </div>
+            ) : (
+              list.map((lab) => {
+                const k = key(s, lab);
+                const ms = rows(s, lab);
+                return (
+                  <div key={k} className={cn("rounded-2xl transition-colors", editing && "p-3 ring-1 ring-glass-card-border", editing && picked.includes(k) && "bg-sun-yellow-dim ring-sun-orange")}>
+                    <div className="flex items-center gap-3 mb-3">
+                      {editing && (
+                        <input
+                          type="checkbox"
+                          checked={picked.includes(k)}
+                          onChange={() => toggle(k)}
+                          aria-label={`Select ${providerName(lab)} (${ACCESS_LABEL[s]})`}
+                          className="h-4 w-4 accent-[var(--sun-orange)]"
+                        />
+                      )}
+                      <Monogram lab={lab} />
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-sun-dark leading-tight">{providerName(lab)}</h3>
+                        <div className="text-[11px] text-sun-muted">{plural(ms.length, `${ACCESS_LABEL[s].toLowerCase()} model`)}</div>
+                      </div>
+                      <div className="ml-auto flex items-center gap-1">
+                        {!editing && (
+                          <StarButton on name={providerName(lab)} onClick={() => onChange(removeLabs(favs, [k]), `Removed ${providerName(lab)} from ${ACCESS_LABEL[s]}`)} />
+                        )}
+                        <button onClick={() => onViewLab(lab)} className="text-xs font-semibold text-sun-dark hover:text-sun-amber whitespace-nowrap">View all →</button>
+                      </div>
+                    </div>
+                    {ms.length ? renderModels(providerName(lab), ms) : (
+                      <p className="rounded-xl border border-dashed border-glass-card-border px-4 py-3 text-xs text-sun-muted">No models from this lab match the current filters.</p>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        );
+      })}
+
+      <ConfirmDialog
+        open={!!ask}
+        title={ask?.title ?? ""}
+        description={ask?.description ?? ""}
+        confirmLabel={ask?.confirmLabel ?? ""}
+        onConfirm={() => { ask?.run(); setAsk(null); }}
+        onCancel={() => setAsk(null)}
+      />
+    </section>
   );
 }
 
@@ -469,7 +745,7 @@ function ModelDetail({
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {isNew && <span className="rounded-full bg-sun-coral text-white px-2 py-0.5 text-[10px] font-bold">NEW</span>}
             <AccessBadge access={m.access} />
-            <span className="rounded-full border border-sun-yellow-bdr px-2 py-0.5 text-[10px] font-semibold text-sun-dark">{TIER_LABEL[m.tier]}</span>
+            <span className="rounded-full border border-glass-card-border px-2 py-0.5 text-[10px] font-semibold text-sun-dark">{TIER_LABEL[m.tier]}</span>
           </div>
         </div>
       </header>
@@ -480,7 +756,7 @@ function ModelDetail({
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {stats.map(([k, v]) => (
-          <div key={k} className="rounded-xl border border-sun-yellow-bdr bg-sun-surface p-3">
+          <div key={k} className="rounded-xl border border-glass-card-border bg-sun-surface p-3">
             <div className="text-[9px] uppercase tracking-wider font-semibold text-sun-muted">{k}</div>
             <div className="text-lg font-bold text-sun-dark">{v}</div>
           </div>
@@ -524,7 +800,7 @@ function ModelDetail({
 
       <section>
         <h4 className="text-[10px] font-bold uppercase tracking-[0.16em] text-sun-amber mb-2">Details</h4>
-        <dl className="divide-y divide-sun-yellow-bdr rounded-xl border border-sun-yellow-bdr">
+        <dl className="divide-y divide-glass-card-border rounded-xl border border-glass-card-border">
           {facts.map(([k, v]) => (
             <div key={k} className="flex items-center justify-between gap-4 px-3 py-2 text-xs">
               <dt className="text-sun-muted whitespace-nowrap">{k}</dt>
@@ -605,7 +881,7 @@ function CompareTable({ models }: { models: Model[] }) {
             const vals = r.num ? models.map(r.num).filter((v): v is number => v !== null) : [];
             const target = r.best && new Set(vals).size > 1 ? (r.best === "max" ? Math.max(...vals) : Math.min(...vals)) : null;
             return (
-              <tr key={r.label} className="border-t border-sun-yellow-bdr">
+              <tr key={r.label} className="border-t border-glass-card-border">
                 <th className="px-3 py-2 text-left font-semibold text-sun-muted whitespace-nowrap">{r.label}</th>
                 {models.map((m) => (
                   <td key={m.id} className={cn("px-3 py-2 text-sun-dark", target !== null && r.num?.(m) === target && "bg-sun-yellow-dim font-semibold")}>
@@ -688,7 +964,7 @@ function Spotlight({
 interface Row { id: string; label: string; sub: string; value: string; onClick: () => void }
 function Tile({ title, note, rows }: { title: string; note: string; rows: Row[] }) {
   return (
-    <section className="rounded-2xl border border-sun-yellow-bdr bg-sun-surface p-3">
+    <section className="rounded-2xl border border-glass-card-border bg-sun-surface p-3">
       <div className="flex items-baseline justify-between gap-2 px-1.5 mb-1">
         <h2 className="text-xs font-bold text-sun-dark">{title}</h2>
         <span className="text-[10px] text-sun-muted">{note}</span>
@@ -784,11 +1060,15 @@ export function ModelTracker() {
   const [showFilters, setShowFilters] = useState(false);
   const [tab, setTab] = useState<TabKey>("models");
   const [pulls, setPulls] = useState(0); // bumped by "Check latest" so the news feeds pull again too
+  // Favourite labs (null until read from storage) and which lab view is showing
+  const [favs, setFavsState] = useState<Favourites | null>(null);
+  const [labView, setLabViewState] = useState<"all" | "favourites">("all");
+  const [undo, setUndo] = useState<{ prev: Favourites; message: string } | null>(null);
   const pickTab = (t: TabKey) => {
     setTab(t);
     window.history.replaceState(null, "", t === "models" ? window.location.pathname : `#${t}`);
   };
-  const [dashOpen, setDashOpen] = useState(true);
+  const [dashOpen, setDashOpen] = useState(false); // opened from the toolbar icon; the models come first
   const dashRef = useRef<HTMLDivElement>(null);
   const belowRef = useRef<HTMLDivElement>(null);
   // Auto-collapse once the tiles are scrolled out of view, holding the content below where it is
@@ -854,7 +1134,9 @@ export function ModelTracker() {
     // Show the last result straight away, then check for anything newer. localStorage only exists
     // after hydration, so these one-off reads have to happen here.
     /* eslint-disable react-hooks/set-state-in-effect */
-    if (readJson(DASH_KEY) === false) setDashOpen(false);
+    if (readJson(DASH_KEY) === true) setDashOpen(true);
+    setFavsState(parseFavourites(readJson(FAV_KEY)) ?? defaultFavourites(seed.models));
+    if (readJson(LAB_VIEW_KEY) === "favourites") setLabViewState("favourites");
     const hash = TABS.find(([k]) => `#${k}` === window.location.hash);
     if (hash) setTab(hash[0]);
     const cache = readJson<{ checkedAt: number; models: Model[] }>(CACHE_KEY);
@@ -867,6 +1149,42 @@ export function ModelTracker() {
   }, [check]);
 
   const isNew = useCallback((m: Model) => lastSeen !== null && m.created > lastSeen, [lastSeen]);
+
+  // Favourites: every change is saved and can be undone from the toast
+  const defaults = useMemo(() => defaultFavourites(models), [models]);
+  const currentFavs = favs ?? defaults;
+  const changeFavs = (next: Favourites, message: string) => {
+    setUndo({ prev: currentFavs, message });
+    setFavsState(next);
+    writeJson(FAV_KEY, next);
+  };
+  const undoFavs = () => {
+    if (!undo) return;
+    setFavsState(undo.prev);
+    writeJson(FAV_KEY, undo.prev);
+    setUndo(null);
+  };
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(t);
+  }, [undo]);
+  const toggleStar = (labKey: string) =>
+    isFavourite(currentFavs, labKey)
+      ? changeFavs(removeLabs(currentFavs, [labKey]), `Removed ${providerName(labKey)} from favourites`)
+      : changeFavs(addLab(currentFavs, labKey, labSections(models, labKey)), `Added ${providerName(labKey)} to favourites`);
+  const setLabView = (v: "all" | "favourites") => {
+    setLabViewState(v);
+    writeJson(LAB_VIEW_KEY, v);
+  };
+  const showLabView = (v: "all" | "favourites") => {
+    setLab("all");
+    setLabView(v);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const statusText =
+    status.state === "checking" ? "Checking the labs..." : status.state === "ok" ? `Checked ${ago(status.at)}` : `Live check failed - snapshot from ${fmtDate(status.at / 1000)}`;
+  const iconBtn = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-glass-card-border bg-sun-surface text-sun-dark hover:bg-sun-dark/5 disabled:opacity-60 transition-colors";
   const maxContext = useMemo(() => Math.max(4097, ...models.map((m) => m.context ?? 0)), [models]);
 
   const sortDef = SORTS.find((s) => s.key === sortKey)!;
@@ -956,6 +1274,7 @@ export function ModelTracker() {
     setQuery(""); setAccess("all"); setTier("all"); setModality("any"); setWithin(0); setReasoningOnly(false); setFreeOnly(false);
   };
   const pickLab = (k: string) => {
+    if (k === "all") setLabView("all");
     setLab(k);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -978,121 +1297,88 @@ export function ModelTracker() {
   const selectedLab = allLabs.find((l) => l.key === lab);
   const labModels = lab === "all" ? [] : (byLab.get(lab) ?? []);
   const emptyState = (
-    <div className="rounded-2xl border border-dashed border-sun-yellow-bdr p-10 text-center">
+    <div className="rounded-2xl border border-dashed border-glass-card-border p-10 text-center">
       <p className="text-sm text-sun-dark font-semibold">No models match these filters.</p>
       <button onClick={resetFilters} className={cn(pill(false), "mt-3")}>Reset filters</button>
     </div>
   );
 
   return (
-    <div className="pb-24">
-      {/* Header: one line, the tiles below carry the information */}
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-sun-dark">AI Model Hub</h1>
-        <p className="text-xs text-sun-muted">
-          {counts.all} models · {allLabs.length} labs · {counts["open-weight"] + counts["open-source"]} open weights
-          {newCount > 0 && <span className="font-semibold text-sun-coral-text"> · {newCount} new for you</span>}
-        </p>
-        <div className="sm:ml-auto flex flex-wrap items-center gap-3 text-xs">
-          <span aria-live="polite" className="text-sun-muted">
-            {status.state === "checking" && "Checking the labs for new releases..."}
-            {status.state === "ok" && `Checked ${ago(status.at)}`}
-            {status.state === "failed" && (
-              <span className="text-sun-coral-text">Live check failed - showing the snapshot from {fmtDate(status.at / 1000)}</span>
-            )}
-          </span>
-          <button
-            onClick={() => { setPulls((n) => n + 1); void check(); }}
-            disabled={status.state === "checking"}
-            className="inline-flex items-center gap-1.5 rounded-full bg-sun-yellow text-zinc-900 px-3.5 py-1.5 font-semibold hover:bg-sun-yellow-dk disabled:opacity-60"
-          >
-            <RefreshCw className={cn("h-3.5 w-3.5", status.state === "checking" && "animate-spin")} /> Check latest
-          </button>
-        </div>
-      </header>
-
-      <div role="tablist" aria-label="Sections" className="mb-4 flex gap-1 border-b border-sun-yellow-bdr">
-        {TABS.map(([k, label]) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={tab === k}
-            onClick={() => pickTab(k)}
-            className={cn("-mb-px border-b-2 px-4 py-2 text-sm font-semibold", tab === k ? "border-sun-yellow text-sun-dark" : "border-transparent text-sun-muted hover:text-sun-dark")}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "benchmarks" && <Benchmarks onModel={(id, ids) => openDetail(id, ids.flatMap((i) => models.find((m) => m.id === i) ?? []))} />}
-      {/* Always mounted, so news is pulled as the page opens, not on first click of the tab */}
-      <div hidden={tab !== "news"}><News models={models} onModel={openDetail} pulls={pulls} /></div>
-
-      {tab === "models" && lab === "all" && (
-        <div ref={dashRef} className="mb-4">
-          <button
-            onClick={toggleDash}
-            aria-expanded={dashOpen}
-            aria-controls="models-dash"
-            className="mb-2 flex w-full items-center gap-2 rounded-xl border border-sun-yellow-bdr bg-sun-surface px-3 py-1.5 text-left text-xs hover:bg-sun-yellow-dim"
-          >
-            <span className="font-bold text-sun-dark">Dashboard</span>
-            <span className="min-w-0 flex-1 truncate text-sun-muted">{!dashOpen && models[0] && `Latest: ${shortName(models.reduce((a, b) => (b.created > a.created ? b : a)))}`}</span>
-            <span className="font-semibold text-sun-dark">{dashOpen ? "Hide" : "Show"}</span>
-            <ChevronDown className={cn("h-3.5 w-3.5 text-sun-muted transition-transform", dashOpen && "rotate-180")} />
-          </button>
-          <div id="models-dash" hidden={!dashOpen}>
-            <Dashboard models={models} labs={allLabs} now={now} onModel={openDetail} onLab={pickLab} />
+    <div className="pb-24 lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-8">
+      {/* Left menu: title, sections, access and labs */}
+      <aside className="hidden lg:block">
+        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1 pb-6 [scrollbar-width:thin] space-y-4">
+          <div>
+            <h1 className="font-display text-xl font-semibold tracking-[-0.02em] text-sun-dark">AI Model Hub</h1>
+            <p className="mt-0.5 text-xs text-sun-muted">
+              {counts.all} models · {allLabs.length} labs
+              {newCount > 0 && <span className="font-semibold text-sun-coral-text"> · {newCount} new</span>}
+            </p>
           </div>
-        </div>
-      )}
-
-      <div ref={belowRef} hidden={tab !== "models"} className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8 [&[hidden]]:hidden">
-        {/* Lab sidebar (desktop) */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1 [scrollbar-width:thin]">
-            <LabNav
-              labs={labs}
-              lab={lab}
-              setLab={pickLab}
-              totalMatches={matching.length}
-              labSort={labSort}
-              setLabSort={setLabSort}
-              labQuery={labQuery}
-              setLabQuery={setLabQuery}
-              benchLabel={labBench.bench}
-            />
-          </div>
-        </aside>
-
-        <div className="min-w-0 space-y-8">
-          {/* Toolbar */}
-          <div className="lg:sticky lg:top-14 z-20 -mx-1 px-1 py-3 bg-sun-bg border-b border-sun-yellow-bdr space-y-3">
-            {/* Lab chips (mobile) */}
-            <div className="lg:hidden flex gap-2">
-              <input
-                value={labQuery}
-                onChange={(e) => setLabQuery(e.target.value)}
-                placeholder="Find a lab..."
-                aria-label="Search labs"
-                className={cn(field, "flex-1 min-w-0")}
+          <Segmented
+            label="Sections"
+            value={tab}
+            onChange={pickTab}
+            options={TABS.map(([k, label]) => ({ value: k, label }))}
+          />
+          {tab === "models" && (
+            <>
+              <div>
+                <p className="px-1 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-sun-subtle">Access</p>
+                <Segmented
+                  label="Access"
+                  value={access}
+                  onChange={setAccess}
+                  cols={2}
+                  options={(["all", "paid", "open-weight", "open-source"] as const).map((a) => ({
+                    value: a,
+                    title: `${counts[a]} models`,
+                    label: (
+                      <>
+                        {a !== "all" && <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", ACCESS_STYLE[a].stripe)} />}
+                        {a === "all" ? "All access" : ACCESS_LABEL[a]}
+                        <span className="opacity-60">{counts[a]}</span>
+                      </>
+                    ),
+                  }))}
+                />
+              </div>
+              <LabNav
+                labs={labs}
+                lab={lab}
+                setLab={pickLab}
+                totalMatches={matching.length}
+                labSort={labSort}
+                setLabSort={setLabSort}
+                labQuery={labQuery}
+                setLabQuery={setLabQuery}
+                benchLabel={labBench.bench}
+                favs={currentFavs}
+                labView={labView}
+                onLabView={showLabView}
+                onStar={toggleStar}
               />
-              <select value={labSort} onChange={(e) => setLabSort(e.target.value as LabSort)} aria-label="Sort labs" className={field}>
-                {LAB_SORTS.map((s) => <option key={s.key} value={s.key}>Labs: {s.label}</option>)}
-              </select>
-            </div>
-            <div className="lg:hidden flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-              <button onClick={() => pickLab("all")} className={pill(lab === "all")}>All labs</button>
-              {labs.filter((l) => l.matches > 0).map((l) => (
-                <button key={l.key} onClick={() => pickLab(l.key)} className={pill(lab === l.key)}>
-                  {providerName(l.key)} <span className="opacity-60">{l.matches}</span>
-                </button>
-              ))}
-            </div>
+            </>
+          )}
+        </div>
+      </aside>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="relative flex-1 min-w-[200px]">
+      <div className="min-w-0">
+        {/* Phones and tablets: title and sections up top, the sidebar is hidden */}
+        <div className="lg:hidden mb-3 space-y-3">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-sun-dark">AI Model Hub</h1>
+          <div role="tablist" aria-label="Sections" className="flex gap-1">
+            {TABS.map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => pickTab(k)} className={pill(tab === k)}>{label}</button>
+            ))}
+          </div>
+        </div>
+
+        {tab === "models" && (
+          <div className="sticky top-14 z-20 -mx-1 px-1 py-2.5 bg-sun-bg border-b border-glass-card-border space-y-2.5">
+            {/* Tools: search, then icons */}
+            <div className="flex items-center gap-1.5">
+              <label className="relative flex-1 min-w-0">
                 <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-sun-muted" />
                 <input
                   value={query}
@@ -1107,41 +1393,70 @@ export function ModelTracker() {
                   </button>
                 )}
               </label>
-              <select value={sortKey} onChange={(e) => setSortKey(e.target.value)} aria-label="Sort models" className={cn(field, "rounded-full py-2 max-w-[260px]")}>
-                {SORT_GROUPS.map((g) => (
-                  <optgroup key={g} label={g}>
-                    {SORTS.filter((s) => s.group === g).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-              <button onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} className={cn(pill(showFilters), "inline-flex items-center gap-1.5 py-1.5")}>
-                <SlidersHorizontal className="h-3.5 w-3.5" /> Filters{activeFilters > 0 && ` (${activeFilters})`}
+              <label className="relative" title={`Sort: ${sortDef.label}`}>
+                <ArrowUpDown className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-sun-dark" />
+                <select value={sortKey} onChange={(e) => setSortKey(e.target.value)} aria-label="Sort models" className={cn(field, "appearance-none rounded-full py-2 pl-8 pr-3 w-9 sm:w-auto sm:max-w-[200px] text-transparent sm:text-sun-dark")}>
+                  {SORT_GROUPS.map((g) => (
+                    <optgroup key={g} label={g}>
+                      {SORTS.filter((x) => x.group === g).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <button onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filters" title="Filters" className={cn(iconBtn, showFilters && "bg-sun-dark text-sun-bg border-sun-dark", "relative")}>
+                <SlidersHorizontal className="h-4 w-4" />
+                {activeFilters > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sun-orange px-1 text-[10px] font-bold text-white">{activeFilters}</span>}
               </button>
-              <div className="inline-flex rounded-full border border-sun-yellow-bdr p-0.5" role="group" aria-label="Layout">
+              <div className="hidden sm:inline-flex rounded-full border border-glass-card-border p-0.5" role="group" aria-label="Layout">
                 {([["carousel", GalleryHorizontal], ["grid", LayoutGrid]] as const).map(([v, Icon]) => (
                   <button
                     key={v}
                     onClick={() => setView(v)}
                     aria-pressed={view === v}
-                    title={v === "carousel" ? "Carousels" : "Grid"}
-                    className={cn("rounded-full p-1.5 transition-colors", view === v ? "bg-sun-yellow text-zinc-900" : "text-sun-muted hover:text-sun-dark")}
+                    aria-label={v === "carousel" ? "Rows" : "Grid"}
+                    title={v === "carousel" ? "Rows" : "Grid"}
+                    className={cn("rounded-full p-1.5 transition-colors", view === v ? "bg-sun-dark text-sun-bg" : "text-sun-muted hover:text-sun-dark")}
                   >
                     <Icon className="h-3.5 w-3.5" />
                   </button>
                 ))}
               </div>
+              {lab === "all" && (
+                <button onClick={toggleDash} aria-expanded={dashOpen} aria-controls="models-dash" aria-label="Dashboard" title="Dashboard: latest, leaders, records" className={cn(iconBtn, dashOpen && "bg-sun-dark text-sun-bg border-sun-dark")}>
+                  <LayoutDashboard className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                onClick={() => { setPulls((n) => n + 1); void check(); }}
+                disabled={status.state === "checking"}
+                aria-label="Check for new releases"
+                title={`Check for new releases. ${statusText}`}
+                className={cn(iconBtn, status.state === "failed" && "border-sun-coral text-sun-coral-text")}
+              >
+                <RefreshCw className={cn("h-4 w-4", status.state === "checking" && "animate-spin")} />
+              </button>
+              <span aria-live="polite" className="hidden 2xl:inline whitespace-nowrap pl-1 text-[11px] text-sun-muted">{statusText}</span>
             </div>
 
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Access">
+            {/* Phones and tablets: access and labs as chips */}
+            <div className="lg:hidden flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
               {(["all", "paid", "open-weight", "open-source"] as const).map((a) => (
                 <button key={a} onClick={() => setAccess(a)} className={pill(access === a)} aria-pressed={access === a}>
                   {a === "all" ? "All access" : ACCESS_LABEL[a]} <span className="opacity-60">{counts[a]}</span>
                 </button>
               ))}
             </div>
+            <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              <LabViewSwitch lab={lab} labView={labView} onLabView={showLabView} allCount={matching.length} favCount={countFavourites(currentFavs)} className="shrink-0" />
+              {labs.filter((l) => l.matches > 0).map((l) => (
+                <button key={l.key} onClick={() => pickLab(l.key)} className={pill(lab === l.key)}>
+                  {providerName(l.key)} <span className="opacity-60">{l.matches}</span>
+                </button>
+              ))}
+            </div>
 
             {showFilters && (
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-sun-yellow-bdr bg-sun-surface p-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-glass-card-border bg-sun-surface p-3 text-xs">
                 <select value={tier} onChange={(e) => setTier(e.target.value as Tier | "all")} aria-label="Tier" className={field}>
                   <option value="all">Any tier</option>
                   {(Object.keys(TIER_LABEL) as Tier[]).map((t) => <option key={t} value={t}>{TIER_LABEL[t]}</option>)}
@@ -1161,11 +1476,11 @@ export function ModelTracker() {
                   <option value={365}>Last year</option>
                 </select>
                 <label className="inline-flex items-center gap-1.5 text-sun-dark">
-                  <input type="checkbox" checked={reasoningOnly} onChange={(e) => setReasoningOnly(e.target.checked)} className="accent-[var(--sun-yellow)]" />
+                  <input type="checkbox" checked={reasoningOnly} onChange={(e) => setReasoningOnly(e.target.checked)} className="accent-[var(--sun-orange)]" />
                   Reasoning
                 </label>
                 <label className="inline-flex items-center gap-1.5 text-sun-dark">
-                  <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} className="accent-[var(--sun-yellow)]" />
+                  <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} className="accent-[var(--sun-orange)]" />
                   Free tier
                 </label>
                 {activeFilters > 0 && (
@@ -1174,8 +1489,37 @@ export function ModelTracker() {
               </div>
             )}
           </div>
+        )}
 
-          {lab === "all" ? (
+        {tab === "models" && lab === "all" && dashOpen && (
+          <div ref={dashRef} id="models-dash" className="mt-4">
+            <Dashboard models={models} labs={allLabs} now={now} onModel={openDetail} onLab={pickLab} />
+          </div>
+        )}
+
+        {tab === "benchmarks" && <Benchmarks onModel={(id, ids) => openDetail(id, ids.flatMap((i) => models.find((m) => m.id === i) ?? []))} />}
+        {/* Always mounted, so news is pulled as the page opens, not on first click of the tab */}
+        <div hidden={tab !== "news"}><News models={models} onModel={openDetail} pulls={pulls} /></div>
+
+        <div ref={belowRef} hidden={tab !== "models"} className="mt-6 space-y-8 [&[hidden]]:hidden">
+          {lab === "all" && labView === "favourites" ? (
+            <FavouritesView
+              favs={currentFavs}
+              defaults={defaults}
+              models={models}
+              sections={access === "all" ? SECTIONS : [access]}
+              rows={(sec, labKey) => (byLab.get(labKey) ?? []).filter((m) => m.access === sec)}
+              renderModels={(label, list) =>
+                view === "grid" ? (
+                  <div className="grid sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">{list.map((m) => card(m, list, { showLab: false }))}</div>
+                ) : (
+                  <Carousel label={label}>{list.slice(0, ROW_MAX).map((m) => card(m, list, { className: SLIDE, showLab: false }))}</Carousel>
+                )
+              }
+              onChange={changeFavs}
+              onViewLab={pickLab}
+            />
+          ) : lab === "all" ? (
             matching.length === 0 ? emptyState : view === "grid" ? (
               <section>
                 <h2 className="text-lg font-bold text-sun-dark mb-3">{matching.length} models</h2>
@@ -1202,16 +1546,19 @@ export function ModelTracker() {
                           {l.fresh > 0 && <span className="text-sun-coral-text font-semibold"> · {l.fresh} new</span>}
                         </div>
                       </div>
-                      <button onClick={() => pickLab(l.key)} className="ml-auto text-xs font-semibold text-sun-dark hover:text-sun-amber whitespace-nowrap">
-                        View all →
-                      </button>
+                      <div className="group ml-auto flex items-center gap-1">
+                        <StarButton on={isFavourite(currentFavs, l.key)} name={providerName(l.key)} onClick={() => toggleStar(l.key)} className="opacity-100" />
+                        <button onClick={() => pickLab(l.key)} className="text-xs font-semibold text-sun-dark hover:text-sun-amber whitespace-nowrap">
+                          View all →
+                        </button>
+                      </div>
                     </div>
                     <Carousel label={providerName(l.key)}>
                       {byLab.get(l.key)!.slice(0, ROW_MAX).map((m) => card(m, byLab.get(l.key)!, { className: SLIDE, showLab: false }))}
                       {l.matches > ROW_MAX && (
                         <button
                           onClick={() => pickLab(l.key)}
-                          className={cn(SLIDE, "rounded-xl border border-dashed border-sun-yellow-bdr text-sm font-semibold text-sun-dark hover:border-sun-yellow hover:bg-sun-surface")}
+                          className={cn(SLIDE, "rounded-xl border border-dashed border-glass-card-border text-sm font-semibold text-sun-dark hover:border-sun-yellow hover:bg-sun-surface")}
                         >
                           View all {l.matches} →
                         </button>
@@ -1233,7 +1580,17 @@ export function ModelTracker() {
                     </div>
                   )}
                 </div>
-                <button onClick={() => pickLab("all")} className={cn(pill(false), "ml-auto")}>All labs</button>
+                <div className="ml-auto flex items-center gap-2">
+                  <button
+                    onClick={() => toggleStar(lab)}
+                    aria-pressed={isFavourite(currentFavs, lab)}
+                    className={cn(pill(false), "inline-flex items-center gap-1.5")}
+                  >
+                    <Star className={cn("h-3.5 w-3.5", isFavourite(currentFavs, lab) && "fill-current text-sun-orange")} />
+                    {isFavourite(currentFavs, lab) ? "Favourite" : "Add to favourites"}
+                  </button>
+                  <button onClick={() => pickLab("all")} className={pill(false)}>All labs</button>
+                </div>
               </div>
               {labModels.length === 0 ? emptyState : view === "carousel" ? (
                 <Carousel label={providerName(lab)}>{labModels.map((m) => card(m, labModels, { className: SLIDE, showLab: false }))}</Carousel>
@@ -1244,7 +1601,7 @@ export function ModelTracker() {
           )}
 
           {/* Sources */}
-          <section className="rounded-2xl border border-sun-yellow-bdr bg-sun-surface p-5 text-xs text-sun-muted space-y-2">
+          <section className="rounded-2xl border border-glass-card-border bg-sun-surface p-5 text-xs text-sun-muted space-y-2">
             <p>
               <b className="text-sun-dark">Access types.</b> <b>Paywalled</b>: API only, weights closed. <b>Open weight</b>: weights
               downloadable under a custom license (use limits apply). <b>Open source</b>: weights under an OSI license such as Apache-2.0 or MIT.
@@ -1271,13 +1628,24 @@ export function ModelTracker() {
         </div>
       </div>
 
+      {/* Undo for the last favourites change */}
+      {undo && (
+        <div role="status" className={cn("fixed left-1/2 z-40 -translate-x-1/2 flex items-center gap-3 rounded-full bg-sun-dark px-4 py-2.5 text-sm text-sun-bg shadow-glass-lg", compared.length ? "bottom-20" : "bottom-6")}>
+          <span>{undo.message}</span>
+          <button onClick={undoFavs} className="inline-flex items-center gap-1 font-semibold text-sun-gold hover:underline">
+            <Undo2 className="h-3.5 w-3.5" /> Undo
+          </button>
+          <button onClick={() => setUndo(null)} aria-label="Dismiss" className="opacity-60 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+
       {/* Compare tray */}
       {compared.length > 0 && (
-        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-sun-yellow bg-glass-nav-bg backdrop-blur-glass-md">
+        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-sun-line bg-glass-nav-bg backdrop-blur-glass-md">
           <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto">
             <span className="text-xs font-semibold text-sun-dark shrink-0">Compare ({compared.length}/{MAX_COMPARE}):</span>
             {compared.map((m) => (
-              <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-sun-yellow-bdr bg-sun-surface pl-1 pr-2 py-0.5 text-[11px] text-sun-dark shrink-0">
+              <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-glass-card-border bg-sun-surface pl-1 pr-2 py-0.5 text-[11px] text-sun-dark shrink-0">
                 <Monogram lab={m.provider} size="sm" />
                 {shortName(m)}
                 <button onClick={() => toggleCompare(m.id)} aria-label={`Remove ${m.name}`} className="hover:text-sun-coral-text">
@@ -1290,7 +1658,7 @@ export function ModelTracker() {
             <button
               onClick={() => setCompareOpen(true)}
               disabled={compared.length < 2}
-              className="rounded-full bg-sun-yellow text-zinc-900 px-4 py-1.5 text-xs font-semibold hover:bg-sun-yellow-dk disabled:opacity-50 shrink-0"
+              className="rounded-full bg-sun-dark text-sun-bg px-4 py-1.5 text-xs font-semibold hover:opacity-85 disabled:opacity-50 shrink-0"
             >
               {compared.length < 2 ? "Pick 2+ to compare" : "Compare side by side"}
             </button>

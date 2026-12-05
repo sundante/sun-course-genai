@@ -80,11 +80,9 @@ Reference implementation: `src/content/17-Inference-and-Serving/Notes/01-KV-Cach
 
 ## Project Tracking
 
-- `vibes/status.md` is the single source of truth for project status - feature inventory, backlog, known issues, and handover notes for the next session
-- `vibes/status.html` is a polished, collapsible human-readable view of the same content
-- Update `vibes/status.md` after every successful build/coding session (refresh affected sections + append a Changelog entry); regenerate `vibes/status.html` only on demand, not automatically
-- **Always update the relevant tracker doc after every completed build** - not just `vibes/status.md`. If a session works against a dedicated checklist, check off every item actually completed in that session, in the same commit/session the work was done - don't defer it or batch it later. Once a dedicated checklist is fully complete and no longer useful as a live tracker, delete it (don't let finished checklists linger) - capture the outcome in `vibes/status.md`'s Changelog instead
-- When a session touches a tracked checklist, still add the one-line `vibes/status.md` Changelog entry summarizing what was completed and which checklist it updated - the checklist has the detail, the changelog entry is the pointer
+- `vibes/status.md` holds **only what is being built or still open** (in progress, backlog, known limits). It is not a feature inventory or a changelog - git history is the record of finished work
+- After a build/coding session, remove what was completed and add anything newly open. Do this in the same session, don't defer it
+- A dedicated checklist is deleted once complete; don't let finished checklists linger
 
 ## Asset Color Scheme
 
@@ -93,7 +91,7 @@ Reference implementation: `src/content/17-Inference-and-Serving/Notes/01-KV-Cach
 
 ## Site UI Conventions
 
-The site's own design system. Current component inventory lives in `vibes/status.md` > "What's Built".
+The site's own design system. Components live in `src/components/`.
 
 - **Tokens**: colors and glass values are plain CSS custom properties in `:root` / `.dark` (`src/app/globals.css`), aliased into Tailwind utilities via `@theme inline`. Add new tokens the same way - a token missing from `@theme inline` gets no utility, and Tailwind v4 drops the class silently
 - **Use tokens in components, never hard-coded colors**: `bg-sun-bg`, `bg-sun-surface`, `text-sun-dark`, `text-sun-muted`, `bg-glass-nav-bg`, etc. Hard-coded `bg-white` is what left the dark-mode chrome white (status.md Known Issue 12)
@@ -108,6 +106,16 @@ The site's own design system. Current component inventory lives in `vibes/status
 - **TOC and search anchors**: `extractToc()` in `loader.ts` and the search index (`searchIndex.ts`) both skip fenced code, turn heading markdown into text with the shared `headingText()`, and slug it with `github-slugger`, so ids match `rehype-slug` exactly (including `-1`, `-2` duplicate suffixes). Change heading handling only in `headingText()`, never per caller
 - **Course map** (`/map`, `CourseMap.tsx`) is drawn from `nav.yml` by `src/lib/content/courseMap.ts` (`getCourseMap()` + the pure `layoutWide()` / `layoutTall()`), so new modules and tracks appear on it automatically. Landmark names are the subtitles in `src/lib/content/moduleMeta.ts` - give a new module an entry there (it also controls the home page tile). Its colors are the `--map-*` tokens (day parchment / night map); never hard-code ink colors in the SVG. `sitemap.ts` / `robots.ts` also derive from `nav.yml`, on `SITE_URL` in `src/lib/site.ts`
 - **Search** is a build-time index (`src/lib/content/searchIndex.ts` -> static route `src/app/search-index.json/route.ts`) searched in the browser by `Search.tsx` (MiniSearch). New content is indexed on build with no extra step
+- **Look**: warm off-white page (`--sun-bg`), white cards, neutral hairlines (`border-sun-line`), real shadows. Gold to orange (`--sun-gold`/`--sun-orange`, `.text-gradient`, `.bg-gradient-brand`) is the accent; yellow stays for buttons and highlights. Headlines use the display face (`font-display`, Space Grotesk), body stays Inter
+- **Motion is CSS only**, no animation library: `.rise` (on load), `.reveal` / `.reveal-x` (scroll-driven, `animation-timeline: view()`), `.aurora`, `.lift`, `.ticker`, all in `globals.css` and off under reduced motion. Don't give a `.reveal` element's section `overflow` - a scroll container captures the view timeline
+- **Illustrations** live in `Illustrations.tsx` (`AgentTrace`, `HarnessDiagram` + `TRAJECTORY`): product-style, not clip-art - hairlines, mono labels, one orange accent, no glowing orbs or gradient icon tiles
+- **Home page messaging is agent-first**: LLMs are the brain, the harness (tools, skills, memory, MCP, context, verifiers) makes the agent. The `#agents` section links each topic to its page
+- **Top nav** is `SiteNav.tsx`, shared by the home header and the course `Header`: Home, Agents, Curriculum (`/learn`), AI Model Hub, Quiz, plus one `StartLearning` button. Keep it short
+- **Home storyline** (one screen each): why (hero) -> how an agent works (`#agents`) -> what you will learn (`#agent-topics`) -> the course (`#curriculum`) -> proof (`#features`) -> where to begin (`#start`). Every start button says "Start learning" and goes to `/learn`: the curriculum hub inside the course shell (paths, a sample lesson, the readiness check, every module). Lesson pages and the hub share the home page type: display headings, mono numbers, `text-sun-subtle` eyebrows, hairline cards
+- **Home page section lock**: `.snap-page` / `.snap-section` in `globals.css` (desktop only). A new home section needs `snap-section` and must fit one screen
+- **sunmintz promotion** (`Sunmintz.tsx`: orb, product hub, note): product copy, colors and icons are hand-mirrored from `../sunmintz` (`src/config/products.js`). Unlaunched products carry `lab: true`
+- **Confirm dialog**: `src/components/ui/confirm-dialog.tsx` (Radix) is the site's one confirm dialog - Cancel focused, Esc / outside click cancel. Use it for removals, clearing and resets; light toggles (a star) get an Undo toast instead
+- **Model Hub favourites**: favourite labs per access section (`src/lib/models/favourites.ts`, tested in `scripts/models-normalize.test.mjs`), seeded with the top 5 labs per section, stored in `localStorage` (`models-favourites`); one `All labs` / `Favourites` switch (`LabViewSwitch`) at the top of the lab list. Layout: a left menu (title, Models / Benchmarks / News, Access, labs) and one slim sticky icon toolbar (search, sort, filters, layout, dashboard, check latest); the dashboard is closed by default so model cards come first
 - **Don't build speculatively**: search, auth, progress tracking, code sandboxes and tests are backlog items in `vibes/status.md`; build them only when there's a concrete need
 
 ## Diagrams & Visual Explanations

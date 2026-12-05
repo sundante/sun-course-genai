@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EB_Garamond } from "next/font/google";
 import { Header } from "@/components/course/Header";
+import { SunmintzNote } from "@/components/course/Sunmintz";
 import { CourseMap } from "@/components/course/CourseMap";
 import { getCourseMap, layoutTall, layoutWide } from "@/lib/content/courseMap";
 
@@ -54,6 +55,7 @@ export default function MapPage() {
             ))}
           </div>
         </details>
+        <SunmintzNote className="mt-6 text-center" />
       </main>
     </div>
   );
