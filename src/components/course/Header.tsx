@@ -86,6 +86,9 @@ export function Header() {
           <Link href="/map" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
             Map
           </Link>
+          <Link href="/models" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
+            Models
+          </Link>
           <Link href="/quiz/all" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
             Quiz
           </Link>

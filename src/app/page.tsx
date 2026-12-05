@@ -72,6 +72,9 @@ export default function HomePage() {
           <Link href="/map" className="text-sun-dark hover:text-sun-amber transition-colors">
             Course Map
           </Link>
+          <Link href="/models" className="text-sun-dark hover:text-sun-amber transition-colors">
+            AI Model Hub
+          </Link>
         </nav>
         <div className="flex items-center gap-2">
           <Search />

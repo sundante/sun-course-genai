@@ -41,6 +41,9 @@ const sheetVariants = cva(
         left: "inset-y-0 left-0 h-full w-3/4 border-r border-glass-nav-border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
         right:
           "inset-y-0 right-0 h-full w-3/4 border-l border-glass-nav-border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+        // Centred pop-up; margin-auto centring, since a translate would fight the zoom animation
+        center:
+          "inset-0 m-auto h-fit max-h-[88vh] w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-glass-modal-border bg-glass-modal-bg data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:duration-200 data-[state=closed]:duration-150",
       },
     },
     defaultVariants: {
