@@ -92,7 +92,7 @@ function DetailBody({ mod, meta, stats, preview }: { mod: NavModule; meta: Modul
   );
 }
 
-export function CurriculumTiles({ modules, stats, previews }: { modules: NavModule[]; stats: Record<string, ModuleStats>; previews: Record<string, ModulePreview> }) {
+export function CurriculumTiles({ modules, stats, previews, initial }: { modules: NavModule[]; stats: Record<string, ModuleStats>; previews: Record<string, ModulePreview>; initial?: string }) {
   // Hover and click/tap are tracked separately: a real click is always preceded
   // by a synthetic mouseenter (both in browsers' hover-emulation on touch and in
   // Playwright's click()), so deriving "active" purely from one shared toggle
@@ -100,7 +100,7 @@ export function CurriculumTiles({ modules, stats, previews }: { modules: NavModu
   // tap-to-open on mobile entirely. Hover always wins while it's active; moving
   // the mouse away falls back to whatever's pinned (or nothing).
   const [hovered, setHovered] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(initial ?? null); // open on one module, so the panel is never empty
   const active = hovered ?? pinned;
   const [showDescriptions, setShowDescriptions] = useState(false);
   const displayModules = modules.filter((mod) => MODULE_META[mod.slug]);
@@ -214,7 +214,7 @@ export function CurriculumTiles({ modules, stats, previews }: { modules: NavModu
           }`}
         >
           {activeModule && (
-            <div className="h-full rounded-xl border border-sun-yellow bg-glass-card-bg backdrop-blur-glass-sm shadow-glass-md p-4">
+            <div className="h-full rounded-2xl border border-glass-card-border bg-glass-card-bg shadow-glass-md backdrop-blur-glass-sm shadow-glass-md p-4">
               {/* Stays in view and scrolls on its own, however far down the list you are */}
               <div key={activeModule.slug} className="curriculum-scroll sticky top-[4.5rem] max-h-[calc(100vh-6rem)] overflow-y-auto pr-1 [scrollbar-width:thin]">
                 <DetailBody mod={activeModule} meta={MODULE_META[activeModule.slug]} stats={stats[activeModule.slug]} preview={previews[activeModule.slug]} />

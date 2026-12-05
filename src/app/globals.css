@@ -18,12 +18,16 @@
   --sun-yellow:      #FFDA47;
   --sun-yellow-dk:   #E8C200;
   --sun-yellow-dim:  rgba(255, 218, 71, 0.14);
-  --sun-yellow-bdr:  rgba(255, 218, 71, 0.38);
-  --sun-dark:        #111111;
-  --sun-muted:       #111111;
-  --sun-amber:       #7a6000;
-  --sun-bg:          #ffffff;
+  --sun-yellow-bdr:  rgba(176, 128, 20, 0.22);
+  --sun-dark:        #16161a;
+  --sun-muted:       #5b5b66;
+  --sun-subtle:      #8a8a94;
+  --sun-amber:       #b45309;
+  --sun-bg:          #fbfaf7;
   --sun-surface:     #ffffff;
+  --sun-line:        rgba(17, 17, 17, 0.08);
+  --sun-gold:        #fcbf49;
+  --sun-orange:      #f77f00;
   --sun-coral:       #D97757;
   --sun-coral-dim:   rgba(217, 119, 87, 0.10);
   --sun-coral-bdr:   rgba(217, 119, 87, 0.28);
@@ -31,19 +35,19 @@
   --sun-wip:         #9ca3af;
 
   /* Refined solid surfaces - named glass for existing utility compatibility. */
-  --glass-panel-bg:     #ffffff;
-  --glass-panel-border: rgba(255, 218, 71, 0.52);
-  --glass-nav-bg:       #ffffff;
-  --glass-nav-border:   rgba(255, 218, 71, 0.52);
+  --glass-panel-bg:     #f4f2ec;
+  --glass-panel-border: rgba(17, 17, 17, 0.08);
+  --glass-nav-bg:       rgba(251, 250, 247, 0.78);
+  --glass-nav-border:   rgba(17, 17, 17, 0.08);
   --glass-card-bg:      #ffffff;
-  --glass-card-border:  rgba(255, 218, 71, 0.52);
+  --glass-card-border:  rgba(17, 17, 17, 0.08);
   --glass-modal-bg:     #ffffff;
-  --glass-modal-border: rgba(255, 218, 71, 0.52);
+  --glass-modal-border: rgba(17, 17, 17, 0.08);
   --glass-scrim:        rgba(17, 17, 17, 0.35);
 
-  --glass-shadow-sm: none;
-  --glass-shadow-md: none;
-  --glass-shadow-lg: none;
+  --glass-shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.04), 0 1px 1px rgba(17, 17, 17, 0.03);
+  --glass-shadow-md: 0 10px 30px -12px rgba(17, 17, 17, 0.14), 0 2px 6px rgba(17, 17, 17, 0.04);
+  --glass-shadow-lg: 0 24px 60px -20px rgba(17, 17, 17, 0.22), 0 4px 12px rgba(17, 17, 17, 0.05);
   --glass-glow-yellow: 0 0 0 1px var(--sun-yellow-bdr), 0 0 24px rgba(255, 218, 71, 0.25);
 
   /* Course map (/map): day parchment, brown ink */
@@ -55,7 +59,7 @@
   --map-accent:     #FFDA47;
   --map-on-accent:  #2b1d0e; /* text on the accent, both themes */
 
-  --shadcn-background: 0 0% 100%;
+  --shadcn-background: 45 33% 98%;
   --shadcn-foreground: 0 0% 7%;
   --shadcn-card: 0 0% 100%;
   --shadcn-card-foreground: 0 0% 7%;
@@ -71,8 +75,8 @@
   --shadcn-accent-foreground: 0 0% 7%;
   --shadcn-destructive: 0 84% 60%;
   --shadcn-destructive-foreground: 0 0% 98%;
-  --shadcn-border: 47 100% 64%;
-  --shadcn-input: 47 100% 64%;
+  --shadcn-border: 0 0% 90%;
+  --shadcn-input: 0 0% 88%;
   --shadcn-ring: 47 100% 64%;
 }
 
@@ -80,12 +84,16 @@
   --sun-yellow:      #FFDA47;
   --sun-yellow-dk:   #F5CC33;
   --sun-yellow-dim:  rgba(255, 218, 71, 0.10);
-  --sun-yellow-bdr:  rgba(255, 218, 71, 0.30);
+  --sun-yellow-bdr:  rgba(255, 218, 71, 0.20);
   --sun-dark:        #f2f2f0;
-  --sun-muted:       #a3a3a3;
-  --sun-amber:       #ffd666;
-  --sun-bg:          #0e0e10;
-  --sun-surface:     #18181b;
+  --sun-muted:       #a1a1aa;
+  --sun-subtle:      #71717a;
+  --sun-amber:       #fbbf24;
+  --sun-bg:          #0b0b0d;
+  --sun-surface:     #141417;
+  --sun-line:        rgba(255, 255, 255, 0.08);
+  --sun-gold:        #fcbf49;
+  --sun-orange:      #f77f00;
   --sun-coral:       #e08b6c;
   --sun-coral-dim:   rgba(224, 139, 108, 0.14);
   --sun-coral-bdr:   rgba(224, 139, 108, 0.32);
@@ -153,6 +161,10 @@
   --color-sun-coral-bdr:   var(--sun-coral-bdr);
   --color-sun-coral-text:  var(--sun-coral-text);
   --color-sun-wip:         var(--sun-wip);
+  --color-sun-subtle:      var(--sun-subtle);
+  --color-sun-line:        var(--sun-line);
+  --color-sun-gold:        var(--sun-gold);
+  --color-sun-orange:      var(--sun-orange);
 
   /* Glass surface tokens - per elevation: nav (header/sidebar), panel      */
   /* (generic translucent block), card (content cards), modal (overlays)   */
@@ -182,9 +194,9 @@
   --shadow-glass-glow: var(--glass-glow-yellow);
 
   /* blur-glass-sm/md/lg + backdrop-blur-glass-sm/md/lg utilities */
-  --blur-glass-sm: 0px;
-  --blur-glass-md: 0px;
-  --blur-glass-lg: 0px;
+  --blur-glass-sm: 6px;
+  --blur-glass-md: 14px;
+  --blur-glass-lg: 24px;
 
   /* shadcn/ui tokens (bg-background, border-input, ring-ring, ...).        */
   /* These were previously only declared as raw HSL custom properties with  */
@@ -213,10 +225,11 @@
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
 }
 
 ::selection {
-  background: rgba(255, 218, 71, 0.4);
+  background: rgba(252, 191, 73, 0.45);
   color: #111111;
 }
 
@@ -231,6 +244,8 @@ body {
   font-size: 15px;
   line-height: 1.6;
   letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip; /* slide-in animations never widen the page; clip keeps view timelines working */
 }
 
 /* Prose / course content overrides - all values reference the runtime       */
@@ -246,7 +261,7 @@ body {
   --tw-prose-bold:          var(--sun-dark);
   --tw-prose-counters:      var(--sun-muted);
   --tw-prose-bullets:       var(--sun-yellow-bdr);
-  --tw-prose-hr:            var(--sun-yellow-bdr);
+  --tw-prose-hr:            var(--sun-line);
   --tw-prose-quotes:        var(--sun-dark);
   --tw-prose-quote-borders: var(--sun-yellow);
   --tw-prose-captions:      var(--sun-muted);
@@ -255,23 +270,23 @@ body {
   --tw-prose-code:          var(--sun-amber);
   --tw-prose-pre-bg:        var(--sun-surface);
   --tw-prose-pre-code:      var(--sun-dark);
-  --tw-prose-th-borders:    var(--sun-yellow-bdr);
+  --tw-prose-th-borders:    var(--sun-line);
   --tw-prose-td-borders:    var(--glass-card-border);
 }
 
 .prose h1 {
-  color: var(--sun-amber);
-  font-size: clamp(2rem, 3vw, 2.45rem);
-  line-height: 1.12;
-  letter-spacing: 0;
-  font-weight: 750;
+  color: var(--sun-dark);
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 600;
   margin-top: 1.5rem;
   margin-bottom: 2rem;
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.12em;
-  text-decoration-color: var(--sun-amber);
 }
+
+/* rehype-autolink-headings wraps heading text in a link: keep the heading's own look */
+.prose :is(h1, h2, h3, h4, h5, h6) a { color: inherit; text-decoration: none; font-weight: inherit; }
 
 /* Anchor jumps (TOC, search results) land below the sticky audience bar */
 .prose :is(h1, h2, h3, h4, h5, h6) {
@@ -279,22 +294,24 @@ body {
 }
 
 .prose h2 {
-  border-bottom: 1px solid var(--sun-yellow-bdr);
-  color: var(--sun-amber);
-  font-size: clamp(1.45rem, 2vw, 1.75rem);
+  border-bottom: 1px solid var(--sun-line);
+  color: var(--sun-dark);
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.45rem, 2vw, 1.8rem);
   line-height: 1.2;
-  letter-spacing: 0;
-  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-weight: 600;
   margin-top: 2rem;
   margin-bottom: 1rem;
   padding-bottom: 0.36rem;
 }
 
 .prose h3 {
-  color: var(--sun-amber);
-  font-size: 1.12rem;
+  color: var(--sun-dark);
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.15rem;
   line-height: 1.35;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
   font-weight: 700;
 }
 
@@ -443,7 +460,7 @@ body[data-audience="biz"]  .audience-tech { display: none; }
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    overflow-y: auto; /* safety net for very large text or zoom: nothing gets cut off */
+    /* No overflow here: a scroll container would capture the .reveal view timelines */
     padding-block: 1.5rem;
     scroll-margin-top: 0;
     scroll-snap-align: start;
@@ -452,8 +469,96 @@ body[data-audience="biz"]  .audience-tech { display: none; }
   .snap-section > div:last-child { width: 100%; }
   .snap-footer { scroll-snap-align: end; }
   /* The module list is taller than a screen, so it scrolls inside its section */
-  #curriculum > div, .curriculum { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  #curriculum > div { flex: 1; min-height: 0; }
+  .curriculum-col, .curriculum { display: flex; flex-direction: column; min-height: 0; flex: 1; }
   .curriculum-row { flex: 1; min-height: 0; }
   .curriculum-list, .curriculum-detail { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .curriculum-detail .curriculum-scroll { position: static; max-height: 100%; }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Brand gradient, aurora and scroll-driven reveal (home page + chrome).     */
+/* Motion is CSS only: scroll timelines where supported, static elsewhere.   */
+/* ------------------------------------------------------------------------ */
+.text-gradient {
+  background: linear-gradient(110deg, var(--sun-gold), var(--sun-orange) 60%, #e85d04);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bg-gradient-brand { background: linear-gradient(110deg, var(--sun-gold), var(--sun-orange)); }
+
+/* Ambient gold-orange aurora: blurred blobs drifting behind a section */
+.aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.aurora > span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.32;
+}
+.aurora > span:nth-child(1) { width: 46vw; height: 46vw; left: -8vw; top: -14vw; background: var(--sun-gold); }
+.aurora > span:nth-child(2) { width: 38vw; height: 38vw; right: -6vw; top: 6vw; background: var(--sun-orange); opacity: 0.16; }
+.aurora > span:nth-child(3) { width: 30vw; height: 30vw; left: 30vw; bottom: -18vw; background: #ffd9a8; }
+.dark .aurora > span { opacity: 0.22; }
+.dark .aurora > span:nth-child(2) { opacity: 0.18; }
+@media (prefers-reduced-motion: no-preference) {
+  .aurora > span:nth-child(1) { animation: aurora-a 18s ease-in-out infinite; }
+  .aurora > span:nth-child(2) { animation: aurora-b 22s ease-in-out infinite; }
+  .aurora > span:nth-child(3) { animation: aurora-a 26s ease-in-out infinite reverse; }
+}
+@keyframes aurora-a { 50% { transform: translate(8vw, 5vw) scale(1.12); } }
+@keyframes aurora-b { 50% { transform: translate(-7vw, 6vw) scale(0.9); } }
+
+/* Hero words rise in on load; --i staggers them */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(0.45em); filter: blur(6px); } }
+
+/* .reveal / .reveal-x: fade in as the element scrolls into view */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal, .reveal-x {
+      animation: reveal-y linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%; /* fully shown once fully on screen */
+    }
+    .reveal-x { animation-name: reveal-x; }
+  }
+}
+@keyframes reveal-y { from { opacity: 0; transform: translateY(40px) scale(0.98); } }
+@keyframes reveal-x { from { opacity: 0; transform: translateX(60px); } }
+
+/* Cards that lift on hover */
+.lift { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.1, 1), box-shadow 0.35s; }
+.lift:hover { transform: translateY(-4px); box-shadow: var(--glass-shadow-lg); }
+
+/* Illustrations (components/course/Illustrations.tsx) */
+@media (prefers-reduced-motion: no-preference) {
+}
+@media (prefers-reduced-motion: reduce) {
+  .packet { display: none; } /* SMIL motion ignores CSS, so hide it */
+}
+
+/* Harness diagram: each step lights up in turn on a 14s loop (--s = step 0-6, 2s apart).
+   The home page step list uses the same timing (.step), so the two stay in sync. */
+.stage-ring { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage-ring { animation: stage-ring 14s infinite; animation-delay: calc(var(--s) * 2s); }
+  .step { animation: step-on 14s infinite; animation-delay: calc(var(--s) * 2s); }
+}
+@keyframes stage-ring { 0% { opacity: 0; } 2%, 13% { opacity: 1; } 16%, 100% { opacity: 0; } }
+@keyframes step-on { /* every property in every stop, or it fades out over the whole loop */
+  0%, 16%, 100% { background: transparent; border-color: transparent; }
+  2%, 13% { background: var(--sun-yellow-dim); border-color: var(--sun-orange); }
+}
+
+/* Endless topic ticker (home): the list is rendered twice, so -50% loops seamlessly */
+.ticker { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.ticker-track { display: flex; gap: 0.6rem; width: max-content; }
+@media (prefers-reduced-motion: no-preference) {
+  .ticker-track { animation: ticker 60s linear infinite; }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) { .ticker-track { flex-wrap: wrap; width: auto; } }
+@keyframes ticker { to { transform: translateX(-50%); } }

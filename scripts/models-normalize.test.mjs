@@ -78,3 +78,38 @@ test("epoch names match OpenRouter ids and names", () => {
   assert.equal(epochKey("Ergo"), modelKeys({ id: "amazon/ergo-1.0", name: "Ergo" })[1]);
   assert.equal(epochKey("glm-5.4_max"), "glm54");
 });
+
+import {
+  defaultFavourites, rankLabs, addLab, removeLabs, isFavourite, labSections, parseFavourites, countFavourites,
+} from "../src/lib/models/favourites.ts";
+
+const fm = (provider, access, created = 1) => ({ provider, access, created });
+const FM = [
+  fm("a", "paid", 5), fm("a", "paid", 6), fm("b", "paid", 9), fm("c", "paid", 1), fm("c", "paid", 2),
+  fm("d", "open-weight"), fm("a", "open-source"),
+];
+
+test("favourites: top labs per section, most models first, newest breaks ties", () => {
+  assert.deepEqual(rankLabs(FM, "paid"), ["a", "c", "b"]);
+  assert.deepEqual(defaultFavourites(FM, 2), { paid: ["a", "c"], "open-weight": ["d"], "open-source": ["a"] });
+});
+
+test("favourites: add, remove one, remove a lab everywhere, re-add", () => {
+  let f = defaultFavourites(FM, 2);
+  f = removeLabs(f, ["paid:a"]);
+  assert.deepEqual(f.paid, ["c"]);
+  assert.ok(isFavourite(f, "a")); // still in open source
+  f = removeLabs(f, ["a"]);
+  assert.ok(!isFavourite(f, "a"));
+  f = addLab(f, "a", labSections(FM, "a"));
+  assert.deepEqual(f.paid, ["c", "a"]);
+  assert.deepEqual(f["open-source"], ["a"]);
+  assert.deepEqual(addLab(f, "a", ["paid"]).paid, ["c", "a"]); // no duplicates
+  assert.equal(countFavourites(f), 4);
+});
+
+test("favourites: stored values are validated", () => {
+  assert.equal(parseFavourites(null), null);
+  assert.equal(parseFavourites({ paid: [] }), null);
+  assert.deepEqual(parseFavourites({ paid: ["x", "x", 3], "open-weight": [], "open-source": [] }), { paid: ["x"], "open-weight": [], "open-source": [] });
+});

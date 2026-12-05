@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Search } from "./Search";
-import { SiteNav } from "./SiteNav";
+import { SiteNav, StartLearning } from "./SiteNav";
 import { ThemeToggle } from "./ThemeToggle";
 
 function StarIcon() {
@@ -37,9 +37,10 @@ function XIcon() {
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 bg-sun-bg border-b border-sun-yellow">
+    <header className="sticky top-0 z-40 bg-glass-nav-bg backdrop-blur-glass-md border-b border-sun-line">
       <div className="flex items-center h-14 px-4 gap-3">
-        <Link href="/" className="font-bold text-sun-dark text-base tracking-tight shrink-0">
+        <Link href="/" className="inline-flex items-center gap-2 font-display font-semibold text-sun-dark text-lg tracking-tight shrink-0">
+          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-gradient-brand" />
           Learn GenAI
         </Link>
 
@@ -63,10 +64,11 @@ export function Header() {
           href="https://sunmintz.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-sun-dark hover:bg-sun-yellow-dk rounded-md px-2.5 py-1 transition-colors shrink-0"
+          className="hidden 2xl:inline text-xs font-semibold text-sun-muted hover:text-sun-dark shrink-0"
         >
           sunmintz.com
         </a>
+        <StartLearning />
 
         <div className="hidden 2xl:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
           <a href="https://github.com/sundante" target="_blank" rel="noopener noreferrer"

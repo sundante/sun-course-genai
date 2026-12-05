@@ -8,8 +8,13 @@ URL: https://learngenai.sunmintz.com - deploy: see [DEPLOY.md](../DEPLOY.md)
 ## In progress
 
 - [ ] **Ship the SSH deploy**: set the GitHub secrets, then merge `dev` to `main`.
-- [ ] **Release the 2026-12-05 site changes** (sunmintz orb and product hub, site-wide top nav, home section lock,
-      curriculum sneak peek, Terms & Policy). Check by hand first:
+- [ ] **Release the 2026-12-05 site changes** (redesign: new tokens, display font, agent-first home page with scroll motion
+      and illustrations, new `/learn` curriculum hub + Start learning button, simplified nav; sunmintz orb and product hub, site-wide top nav, home section lock, curriculum sneak peek,
+      Terms & Policy, Model Hub favourites). Check by hand first:
+  - [ ] Model Hub favourites: star / unstar, select-and-remove, clear all, reset, undo, on a phone too
+  - [ ] Scroll animations in Chrome and Safari (Firefox shows the static page), and with reduced motion on
+  - [ ] Dark mode across home, lessons, Model Hub and map
+  - [ ] Decide whether `/map` stays (now linked from the home Curriculum section, `/learn` and the sidebar, not the top nav)
   - [ ] Section scroll lock with a real mouse and trackpad
   - [ ] Orb hover, click and touch; dark mode
   - [ ] Phone and tablet widths, including the ☰ menu

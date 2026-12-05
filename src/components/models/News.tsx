@@ -47,14 +47,14 @@ async function fetchPapers(): Promise<Story[]> {
 
 function Feed({ title, note, items, unit }: { title: string; note: string; items: Story[] | "error" | null; unit: string }) {
   return (
-    <section className="rounded-2xl border border-sun-yellow-bdr bg-sun-surface p-4">
+    <section className="rounded-2xl border border-glass-card-border bg-sun-surface p-4">
       <h2 className="text-sm font-bold text-sun-dark">{title}</h2>
       <p className="text-[11px] text-sun-muted mb-2">{note}</p>
       {items === null && <p className="text-xs text-sun-muted">Loading...</p>}
       {items === "error" && <p className="text-xs text-sun-coral-text">Could not load this feed. Use Check latest to try again.</p>}
       {Array.isArray(items) && items.length === 0 && <p className="text-xs text-sun-muted">Nothing found.</p>}
       {Array.isArray(items) && (
-        <ul className="divide-y divide-sun-yellow-bdr">
+        <ul className="divide-y divide-glass-card-border">
           {items.map((s) => (
             <li key={s.id} className="py-2">
               <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-sun-dark hover:underline">
@@ -86,7 +86,7 @@ export function News({ models, onModel, pulls }: { models: Model[]; onModel: (id
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
       <Feed title="Top model news" note={`Most upvoted Hacker News stories about models and labs, last ${HOURS} hours. Headlines are as submitted, not verified.`} items={stories} unit="points" />
       <div className="space-y-4">
-        <section className="rounded-2xl border border-sun-yellow-bdr bg-sun-surface p-4">
+        <section className="rounded-2xl border border-glass-card-border bg-sun-surface p-4">
           <h2 className="text-sm font-bold text-sun-dark mb-2">Newest model releases</h2>
           <ul>
             {latest.map((m) => (

@@ -15,7 +15,7 @@ export function MobileNav({ nav }: Props) {
 
   return (
     <>
-      <div className="lg:hidden flex items-center justify-between px-5 py-3 border-b border-sun-yellow bg-sun-bg">
+      <div className="lg:hidden flex items-center justify-between px-5 py-3 border-b border-sun-line bg-sun-bg">
         <span className="text-sm font-medium text-sun-muted">Contents</span>
           <button
             onClick={() => setOpen(true)}
