@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Map as MapIcon, Menu } from "lucide-react";
+import { Cpu, Map as MapIcon, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Sidebar } from "./Sidebar";
 import type { NavigationTree } from "@/types/content";
@@ -25,6 +25,13 @@ export function MobileNav({ nav }: Props) {
           >
             <MapIcon className="h-4 w-4" />
             Map
+          </Link>
+          <Link
+            href="/models"
+            className="flex items-center gap-2 text-sm font-semibold text-sun-dark hover:text-sun-amber transition-colors"
+          >
+            <Cpu className="h-4 w-4" />
+            Models
           </Link>
           <button
             onClick={() => setOpen(true)}

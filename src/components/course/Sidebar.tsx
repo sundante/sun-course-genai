@@ -216,6 +216,9 @@ export function Sidebar({ nav, mobile = false }: Props) {
             <Link href="/map" className="block text-xs font-semibold text-sun-dark hover:text-sun-amber transition-colors mb-1.5">
               Open the course map
             </Link>
+            <Link href="/models" className="block text-xs font-semibold text-sun-dark hover:text-sun-amber transition-colors mb-1.5">
+              AI Model Hub - models, benchmarks, news
+            </Link>
             <p className="text-[10px] text-sun-wip leading-snug">
               <span className="font-semibold">WIP</span> pages are under active development - content is coming soon.
             </p>
