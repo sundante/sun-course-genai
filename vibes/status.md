@@ -2,7 +2,7 @@
 
 **URL:** https://learngenai.sunmintz.com
 **Stack:** Next.js 16.2.9 (App Router, static export) - TypeScript (strict) - Tailwind CSS 4 - MDX (`next-mdx-remote/rsc`) - shadcn/ui - Mermaid
-**Deploy:** Static export (`out/`) -> GitHub Actions (push to `main` or manual) -> incremental FTP sync to Hostinger, served at `learngenai.sunmintz.com` and `sunmintz.com/learngenai/`
+**Deploy:** Static export (`out/`) -> GitHub Actions (push to `main` or manual) -> `rsync` over SSH to Hostinger (see `DEPLOY.md`), served at `learngenai.sunmintz.com` and `sunmintz.com/learngenai/`
 **Last updated:** 2026-10-20
 **Deployment status (2026-10-20):** Latest remote run `39311345654` uploaded successfully (8m22s; build 19s), then failed on obsolete smoke-test URLs. Homepage and robots.txt respond 200. Local deployment fixes below are not yet published.
 **Content inventory verified (2026-10-19):** `find src/content -name '*.mdx' | wc -l` -> **233 files** (+1 bigram primer on 2026-10-19; 232 after the 2026-10-18 LLM-from-Scratch module; after the 2026-10-09 restructure: Fine-Tuning Lab's INDEX, Q&A bank and appendix merged into Post-Training (-3), new Agent Building Blocks INDEX, appendix and bank (+3); 228 before it too - the 206 figures below were already stale - after readiness-gaps Phases 4-5: +3 lab pages; 203 after Phase 3; 194 after Phase 2; 185 after Phase 1; 174 after Phase 5's Q&A dedupe and capstones; 183 after Phase 4, down from 201 after the Phase 4 agents-track merges: framework stub pages, old labs and duplicate agent-engineering notes removed, all with legacy redirects)
@@ -17,53 +17,9 @@
 
 ## 1. Deployment
 
-**Target:** `sunmintz.com/learngenai/` (static export, no Node server at runtime)
-**Method:** `next build` -> SHA-256 delta upload with four parallel FTP workers -> Hostinger -> smoke test. Full rebuild remains necessary for shared navigation/search; only changed output files transfer.
+`next build` -> static `out/` -> `rsync` over SSH (`scripts/deploy.sh`) into `domains/sunmintz.com/public_html/learngenai/` on Hostinger. Setup, secrets and manual deploys: `DEPLOY.md`.
 
-### Why static export works
-
-- `next.config.ts`: `output: "export"` -> pure static HTML/CSS/JS, no server needed
-- `trailingSlash: true` -> every route emits as `route/index.html` (Apache-friendly)
-- `images: { unoptimized: true }` -> no Node image-optimization server required
-
-### Current workflow (`.github/workflows/deploy.yml`)
-
-Triggers: push to `main` (except pushes that only touch `vibes/**`, `**/*.md` or `.claude/**`) and manual `workflow_dispatch`. One deploy at a time (`concurrency: deploy-hostinger`, newer pushes queue), 45-minute timeout.
-
-Steps: checkout -> Node 22 / npm cache -> install -> content validation -> Next build cache (including content inputs) -> build -> deployment unit tests -> local smoke-target validation -> `python3 scripts/deploy.py` -> HTTP smoke test. Existing FTP secrets and destination are unchanged. The uploader imports the old `.ftp-deploy-sync-state.json` hashes, then maintains `.sunmintz-deploy-state.json`, checkpoints every 32 transfers, retries failed transfers, and uses temporary uploads plus rename. Pending hashes are invalidated before uploads so interrupted deployments and reverts remain recoverable. Assets upload before HTML; stale managed files are removed afterward. Old `_next/static/` chunks are retained for open browsers; unmanaged files are untouched.
-
-**Fresh deploy:** manual workflow input `fresh` re-uploads all generated files without wiping the live directory. Commit messages no longer trigger fresh deploys. Normal runs skip unchanged output, including all Next navigation payloads. The first migration uploads previously excluded payloads once. Smoke checks validate current export paths locally before transfer, then check the homepage, pretraining overview and its navigation payload, GPT lab, and robots.txt over HTTP with bounded retries.
-
-**Performance:** stable app-code build ID remains in place. The deploy summary reports changed/unchanged/removed files and upload MiB. Parallel FTP and checkpoints reduce transfer overhead and repeated work after failure; actual new production timing is not yet measured. Do not assume a content edit affects only one page: shared navigation, search, and compiled assets can also change.
-
-**Required GitHub repo secrets (Settings -> Secrets -> Actions):**
-
-| Secret | Purpose |
-| --- | --- |
-| `FTP_SERVER` | FTP hostname from Hostinger hPanel |
-| `FTP_USERNAME` | FTP account username |
-| `FTP_PASSWORD` | FTP account password |
-
-Note: `server-dir` is hardcoded directly in the YAML (`/domains/sunmintz.com/public_html/learngenai/`), it is **not** read from a secret. (The previous tracker doc claimed a `FTP_HOST` secret and a `FTP_SERVER_DIR` secret - both wrong; see **Known Issues** below, now corrected in this doc.)
-
-### Local/manual deploy fallback
-
-```bash
-npm run build
-# FTP the CONTENTS of ./out/ (not the folder itself) to /domains/sunmintz.com/public_html/learngenai/
-```
-
-Remote root should look like:
-
-```text
-/domains/sunmintz.com/public_html/learngenai/
-  index.html
-  _next/
-  404.html
-  learn/
-  quiz/
-  favicon.ico
-```
+`.github/workflows/deploy.yml` runs on push to `main` (not for `vibes/**`, `**/*.md`, `.claude/**` only) and manually, with an optional `dry_run`: content check -> build -> local smoke targets -> SSH deploy -> HTTP smoke test. Only changed files are sent; old `_next/static/` chunks are kept unless `CLEAN=1`. FTP deployment was removed on 2026-12-05.
 
 ### Deploy history notes
 
@@ -182,7 +138,7 @@ Restructured 2026-10-09 (see Changelog). The flow: conceptual & mathematical fou
 - [ ] Comment/discussion threads per lesson
 
 ### Test coverage (not previously tracked)
-- [ ] **Application test coverage:** no Jest/Vitest/Playwright suite. Deployment regression tests now run with `python3 -m unittest discover -s scripts/tests -v`.
+- [ ] **Application test coverage:** no Jest/Vitest/Playwright suite.
 
 ---
 
@@ -382,3 +338,5 @@ vibes/                                project tracking & active plans
 - **2026-12-05** - **AI Model Hub** (Model Tracker renamed; URL still `/models`): tabs Models / Benchmarks / News (`#benchmarks`, `#news`). Benchmarks = top 10 for 21 benchmarks in 7 categories, generated by `npm run build:models` into `src/data/benchmarks.json` (Epoch AI). News = Hacker News stories (last 48h), Hugging Face daily papers and newest releases, pulled live on every page open, as the model list already was. Verified on the export in headless Chrome: tabs, leaderboard row opens a model, both feeds load on open, hash survives reload, 390px no overflow, no console errors; tests 7/7, check:content clean.
 - **2026-12-05** - **Model card quick actions**: OpenRouter / Hugging Face links and the compare tick (cards), and the links plus "Add to compare" (detail card), now sit in one row at the top right (`SourceLinks`). Verified: tsc, lint, build, headless-Chrome screenshots, tick does not open the card, no console errors.
 - **2026-12-05** - **Check latest button**: the AI Model Hub header button (visible on all three tabs) now re-pulls the model list, news and papers. Benchmarks are build-time data and are not re-fetched. Verified in headless Chrome by counting requests after clicking it on the Benchmarks and News tabs.
+- **2026-12-05** - Deploy switched from FTP to `rsync` over SSH (`scripts/deploy.sh`, workflow, `DEPLOY.md`); `dry_run` input replaces `fresh`. Local dry run against the server succeeded; nothing deployed yet.
+- **2026-12-05** - Removed the FTP uploader (`scripts/deploy.py`, `scripts/tests/`); first clean SSH deploy done from a Mac. Pending: GitHub secrets and merge to `main` (older FTP/"fresh deploy" notes elsewhere in this file are history).
