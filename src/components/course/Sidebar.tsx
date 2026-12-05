@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { SunmintzNote } from "./Sunmintz";
 import type { NavItem, NavModule, NavigationTree } from "@/types/content";
 
 interface Props {
@@ -186,6 +187,7 @@ export function Sidebar({ nav, mobile = false }: Props) {
     return (
       <div className="py-5 px-4">
         <ModuleList modules={nav.modules} />
+        <SunmintzNote className="mt-5 px-1" />
       </div>
     );
   }
@@ -222,6 +224,7 @@ export function Sidebar({ nav, mobile = false }: Props) {
             <p className="text-[10px] text-sun-wip leading-snug">
               <span className="font-semibold">WIP</span> pages are under active development - content is coming soon.
             </p>
+            <SunmintzNote className="mt-2" />
           </div>
         </>
       )}

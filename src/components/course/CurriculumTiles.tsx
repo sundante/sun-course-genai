@@ -6,16 +6,17 @@ import { ChevronRight } from "lucide-react";
 import type { NavModule } from "@/types/content";
 
 import type { ModuleStats } from "@/lib/content/stats";
+import type { ModulePreview } from "@/lib/content/preview";
 import { MODULE_META, type ModuleMeta } from "@/lib/content/moduleMeta";
-import { conceptPages } from "@/lib/content/navSections";
 
 function countLabel(n: number, singular: string, plural = `${singular}s`): string {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-function DetailBody({ mod, meta, stats }: { mod: NavModule; meta: ModuleMeta; stats?: ModuleStats }) {
+const heading = "mb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-sun-amber";
+
+function DetailBody({ mod, meta, stats, preview }: { mod: NavModule; meta: ModuleMeta; stats?: ModuleStats; preview: ModulePreview }) {
   const overviewHref = mod.items[0]?.href ?? `/learn/${mod.slug}/index`;
-  const concepts = conceptPages(mod.items);
 
   return (
     <div>
@@ -31,29 +32,55 @@ function DetailBody({ mod, meta, stats }: { mod: NavModule; meta: ModuleMeta; st
       >
         {mod.title}
       </Link>
-      <p className="text-xs text-sun-muted leading-relaxed mb-2.5">{meta.description}</p>
+      <p className="text-sm text-sun-muted leading-relaxed mb-2.5">{meta.description}</p>
       {stats && (
         <div className="flex flex-wrap gap-2 mb-3">
           {stats.concepts > 0 && <span className="text-xs bg-glass-panel-bg text-sun-muted rounded px-2 py-0.5">{countLabel(stats.concepts, "note")}</span>}
           {stats.labs > 0 && <span className="text-xs bg-glass-panel-bg text-sun-muted rounded px-2 py-0.5">{countLabel(stats.labs, "code lab")}</span>}
           {stats.questions > 0 && <span className="text-xs bg-glass-panel-bg text-sun-muted rounded px-2 py-0.5">{stats.questions} Q&amp;A</span>}
+          {preview.time && <span className="text-xs bg-glass-panel-bg text-sun-muted rounded px-2 py-0.5">{preview.time}</span>}
           {stats.concepts === 0 && <span className="text-xs bg-glass-panel-bg text-sun-wip rounded px-2 py-0.5">In development</span>}
         </div>
       )}
 
-      {concepts.length > 0 && (
-        <ul className="mb-2.5 space-y-0.5 border-t border-glass-card-border pt-2.5">
-          {concepts.map((c) => (
-            <li key={c.href}>
-              <Link
-                href={c.href}
-                className="block py-0.5 text-xs text-sun-muted hover:text-sun-amber hover:underline transition-colors"
-              >
-                {c.title}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {preview.outcomes.length > 0 && (
+        <div className="mb-4 rounded-lg border border-sun-yellow-bdr bg-sun-yellow-dim p-3">
+          <h4 className={heading}>You will be able to</h4>
+          <ul className="list-disc pl-4 space-y-1 text-xs leading-relaxed text-sun-dark">
+            {preview.outcomes.map((o) => <li key={o}>{o}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {preview.topics.length > 0 && (
+        <div className="mb-4">
+          <h4 className={heading}>A sneak peek at what you will learn</h4>
+          <ul className="grid gap-2 xl:grid-cols-2">
+            {preview.topics.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className="group block h-full rounded-lg border border-glass-card-border p-2.5 hover:border-sun-yellow transition-colors">
+                  <span className="block text-xs font-semibold text-sun-dark group-hover:text-sun-amber">{t.title}</span>
+                  {t.summary && <span className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-sun-muted">{t.summary}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {preview.labs.length > 0 && (
+        <div className="mb-4">
+          <h4 className={heading}>Build it yourself</h4>
+          <ul className="flex flex-wrap gap-2">
+            {preview.labs.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="block rounded-full border border-sun-yellow-bdr px-2.5 py-1 text-xs text-sun-dark hover:bg-sun-yellow-dim">
+                  {l.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <Link
         href={overviewHref}
@@ -65,7 +92,7 @@ function DetailBody({ mod, meta, stats }: { mod: NavModule; meta: ModuleMeta; st
   );
 }
 
-export function CurriculumTiles({ modules, stats }: { modules: NavModule[]; stats: Record<string, ModuleStats> }) {
+export function CurriculumTiles({ modules, stats, previews }: { modules: NavModule[]; stats: Record<string, ModuleStats>; previews: Record<string, ModulePreview> }) {
   // Hover and click/tap are tracked separately: a real click is always preceded
   // by a synthetic mouseenter (both in browsers' hover-emulation on touch and in
   // Playwright's click()), so deriving "active" purely from one shared toggle
@@ -80,10 +107,10 @@ export function CurriculumTiles({ modules, stats }: { modules: NavModule[]; stat
   const activeModule = displayModules.find((mod) => mod.slug === active) ?? null;
 
   return (
-    <div>
+    <div className="curriculum">
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-sun-muted">
-          Hover (or tap) a module to preview it - the topic list slides in on the right.
+          Hover (or tap) a module to preview it - a sneak peek slides in on the right.
         </p>
         <div className="flex gap-2">
           <button
@@ -106,11 +133,11 @@ export function CurriculumTiles({ modules, stats }: { modules: NavModule[]; stat
       </div>
 
       <div
-        className="flex flex-col md:flex-row gap-3 md:gap-4"
+        className="curriculum-row flex flex-col md:flex-row gap-3 md:gap-4"
         onMouseLeave={() => setHovered(null)}
       >
         {/* Vertical module list - shrinks to a rail on desktop once something is active */}
-        <div className={`w-full transition-all duration-300 ease-out ${active ? "md:w-64 md:shrink-0" : "md:flex-1"}`}>
+        <div className={`curriculum-list w-full transition-all duration-300 ease-out ${active ? "md:w-64 md:shrink-0" : "md:flex-1"}`}>
           <div className="rounded-xl border border-glass-card-border bg-glass-card-bg backdrop-blur-glass-sm shadow-glass-sm divide-y divide-glass-card-border overflow-hidden">
             {displayModules.map((mod, i) => {
               const meta = MODULE_META[mod.slug];
@@ -171,7 +198,7 @@ export function CurriculumTiles({ modules, stats }: { modules: NavModule[]; stat
                   {/* Mobile fallback - no hover available, so the detail renders inline on tap */}
                   {isActive && (
                     <div className="md:hidden border-t border-glass-card-border bg-glass-panel-bg px-4 py-4">
-                      <DetailBody mod={mod} meta={meta} stats={stats[mod.slug]} />
+                      <DetailBody mod={mod} meta={meta} stats={stats[mod.slug]} preview={previews[mod.slug]} />
                     </div>
                   )}
                 </div>
@@ -182,13 +209,16 @@ export function CurriculumTiles({ modules, stats }: { modules: NavModule[]; stat
 
         {/* Desktop-only detail panel - expands to the right of the shrunk list */}
         <div
-          className={`hidden md:block overflow-hidden transition-all duration-300 ease-out ${
+          className={`curriculum-detail hidden md:block min-w-0 overflow-x-clip transition-all duration-300 ease-out ${
             active ? "md:flex-1 opacity-100" : "md:w-0 opacity-0"
           }`}
         >
           {activeModule && (
             <div className="h-full rounded-xl border border-sun-yellow bg-glass-card-bg backdrop-blur-glass-sm shadow-glass-md p-4">
-              <DetailBody mod={activeModule} meta={MODULE_META[activeModule.slug]} stats={stats[activeModule.slug]} />
+              {/* Stays in view and scrolls on its own, however far down the list you are */}
+              <div key={activeModule.slug} className="curriculum-scroll sticky top-[4.5rem] max-h-[calc(100vh-6rem)] overflow-y-auto pr-1 [scrollbar-width:thin]">
+                <DetailBody mod={activeModule} meta={MODULE_META[activeModule.slug]} stats={stats[activeModule.slug]} preview={previews[activeModule.slug]} />
+              </div>
             </div>
           )}
         </div>

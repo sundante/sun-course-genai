@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: url("/map"), priority: 0.8 },
     { url: url("/models"), priority: 0.8 },
     { url: url("/quiz/all"), priority: 0.5 },
+    { url: url("/terms"), priority: 0.2 },
     ...quizzes.map((q) => ({ url: url(`/quiz/${q.module.slug}`), priority: 0.4 })),
     ...getNavigationTree().flatPages.map((page) => ({ url: url(page.href), priority: 0.7 })),
   ];

@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
 import { DisclaimerModal } from "@/components/course/DisclaimerModal";
+import { SunmintzOrb } from "@/components/course/Sunmintz";
 import { AudienceSync } from "@/components/course/AudienceSync";
 
 const inter = Inter({
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
+        <SunmintzOrb />
         <DisclaimerModal />
         <AudienceSync />
       </body>

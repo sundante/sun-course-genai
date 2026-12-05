@@ -390,3 +390,70 @@ body[data-audience="biz"]  .audience-tech { display: none; }
 .map-landmark:focus-visible .lm-focus {
   stroke: var(--map-accent);
 }
+
+/* sunmintz orb (components/course/Sunmintz.tsx).
+   The orb is the sunmintz mark with an ambient gold-orange wave; same in both themes. */
+.sun-orb {
+  background: #fff;
+  box-shadow: 0 0 22px rgb(247 127 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.16);
+}
+/* Dock-style: rests small, grows on hover, keyboard focus and while its panel is open.
+   Uses `scale`, which composes with the breathing `transform` animation. Grows out of
+   the corner, so the pointer that triggered it stays inside. */
+.sun-orb {
+  scale: 0.6;
+  transform-origin: bottom right;
+  transition: scale 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.sun-orb:hover,
+.sun-orb:focus-visible { scale: 1; }
+.sun-orb:has(+ :popover-open) { scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .sun-orb { transition: none; }
+}
+.sun-orb::before,
+.sun-orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid #f77f00;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sun-orb { animation: sun-orb-breathe 5s ease-in-out infinite; }
+  .sun-orb::before, .sun-orb::after { animation: sun-orb-wave 3.6s ease-out infinite; }
+  .sun-orb::after { animation-delay: 1.8s; border-color: #fcbf49; }
+}
+@keyframes sun-orb-breathe {
+  50% { transform: translateY(-4px) scale(1.05); }
+}
+@keyframes sun-orb-wave {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+/* Home page section lock: one section per screen. Only where a section can fit
+   (desktop-sized windows); phones and short windows scroll normally. */
+@media (min-width: 64rem) and (min-height: 38rem) {
+  html:has(.snap-page) { scroll-snap-type: y mandatory; scroll-padding-top: 3.5rem; }
+  .snap-section {
+    height: calc(100dvh - 3.5rem);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    overflow-y: auto; /* safety net for very large text or zoom: nothing gets cut off */
+    padding-block: 1.5rem;
+    scroll-margin-top: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .snap-section > div:last-child { width: 100%; }
+  .snap-footer { scroll-snap-align: end; }
+  /* The module list is taller than a screen, so it scrolls inside its section */
+  #curriculum > div, .curriculum { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .curriculum-row { flex: 1; min-height: 0; }
+  .curriculum-list, .curriculum-detail { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .curriculum-detail .curriculum-scroll { position: static; max-height: 100%; }
+}

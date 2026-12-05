@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { OPEN_DISCLAIMER_EVENT } from "./DisclaimerModal";
 
 export function DisclaimerNote() {
@@ -21,6 +22,8 @@ export function DisclaimerNote() {
       >
         Why this matters ↗
       </button>
+      <span className="mx-1 text-sun-coral-bdr">·</span>
+      <Link href="/terms" className="underline underline-offset-2 whitespace-nowrap">Terms &amp; Policy</Link>
     </div>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Cpu, Map as MapIcon, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Sidebar } from "./Sidebar";
 import type { NavigationTree } from "@/types/content";
@@ -18,21 +17,6 @@ export function MobileNav({ nav }: Props) {
     <>
       <div className="lg:hidden flex items-center justify-between px-5 py-3 border-b border-sun-yellow bg-sun-bg">
         <span className="text-sm font-medium text-sun-muted">Contents</span>
-        <div className="flex items-center gap-5">
-          <Link
-            href="/map"
-            className="flex items-center gap-2 text-sm font-semibold text-sun-dark hover:text-sun-amber transition-colors"
-          >
-            <MapIcon className="h-4 w-4" />
-            Map
-          </Link>
-          <Link
-            href="/models"
-            className="flex items-center gap-2 text-sm font-semibold text-sun-dark hover:text-sun-amber transition-colors"
-          >
-            <Cpu className="h-4 w-4" />
-            AI Model Hub
-          </Link>
           <button
             onClick={() => setOpen(true)}
             className="flex items-center gap-2 text-sm font-semibold text-sun-dark hover:text-sun-amber transition-colors"
@@ -40,7 +24,6 @@ export function MobileNav({ nav }: Props) {
             <Menu className="h-4 w-4" />
             Menu
           </button>
-        </div>
       </div>
 
       <Sheet open={open} onOpenChange={setOpen}>

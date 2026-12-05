@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/course/Header";
+import { SunmintzProducts } from "@/components/course/Sunmintz";
 import { ModelTracker } from "@/components/models/ModelTracker";
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export default function ModelsPage() {
       <Header />
       <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <ModelTracker />
+        <SunmintzProducts />
       </main>
     </div>
   );
