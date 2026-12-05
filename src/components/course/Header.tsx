@@ -62,12 +62,12 @@ export function Header() {
           href="https://sunmintz.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-sun-dark hover:bg-sun-yellow-dk rounded-md px-2.5 py-1 transition-colors shrink-0"
+          className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-sun-dark hover:bg-sun-yellow-dk rounded-md px-2.5 py-1 transition-colors shrink-0"
         >
           sunmintz.com
         </a>
 
-        <div className="hidden md:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
+        <div className="hidden xl:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
           <a href="https://github.com/sundante" target="_blank" rel="noopener noreferrer"
              className="p-1.5 text-sun-muted hover:text-sun-dark hover:bg-sun-yellow-dim rounded transition-colors" title="GitHub">
             <GitHubIcon />
@@ -82,12 +82,12 @@ export function Header() {
           </a>
         </div>
 
-        <div className="hidden sm:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
+        <div className="hidden md:flex items-center gap-1 border-l border-sun-yellow-bdr pl-3 ml-1">
           <Link href="/map" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
             Map
           </Link>
           <Link href="/models" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
-            Models
+            AI Model Hub
           </Link>
           <Link href="/quiz/all" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}>
             Quiz
