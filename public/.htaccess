@@ -1,3 +1,11 @@
 # Serve the Next.js static-export 404 page for unknown paths. It also forwards
 # URLs that moved in the course restructure (see src/components/course/LegacyRedirect.tsx).
 ErrorDocument 404 /404.html
+
+# Pages and data must be revalidated, so a new deploy shows without a hard refresh.
+# Hashed files under /_next/static are unaffected.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|txt|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

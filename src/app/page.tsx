@@ -59,7 +59,7 @@ export default function HomePage() {
         <a href="#top" className="font-bold text-sun-dark tracking-tight text-sm shrink-0">
           Learn GenAI
         </a>
-        <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-5 text-xs font-semibold whitespace-nowrap">
           {LANDING_NAV.map((item) => (
             <a
               key={item.href}
@@ -77,19 +77,23 @@ export default function HomePage() {
           </Link>
         </nav>
         <div className="flex items-center gap-2">
+          {/* The nav above is hidden below lg, so the hub needs its own link there */}
+          <Link href="/models" className="lg:hidden text-xs font-semibold text-sun-dark hover:text-sun-amber whitespace-nowrap">
+            AI Model Hub
+          </Link>
           <Search />
           <ThemeToggle />
           <a
             href="https://github.com/sundante/sun-course-genai"
             target="_blank" rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-zinc-900 hover:bg-sun-yellow-dk rounded-md px-2.5 py-1.5 transition-colors"
+            className="hidden md:inline-flex lg:hidden xl:inline-flex items-center gap-1.5 text-xs font-semibold bg-sun-yellow text-zinc-900 hover:bg-sun-yellow-dk rounded-md px-2.5 py-1.5 transition-colors"
           >
             <StarSvg /> Github
           </a>
           <a
             href="https://suryaprakash.sunmintz.com/"
             target="_blank" rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center text-xs font-semibold bg-sun-yellow text-zinc-900 hover:bg-sun-yellow-dk rounded-md px-3 py-1.5 transition-colors"
+            className="hidden md:inline-flex lg:hidden xl:inline-flex items-center text-xs font-semibold bg-sun-yellow text-zinc-900 hover:bg-sun-yellow-dk rounded-md px-3 py-1.5 transition-colors"
           >
             Author
           </a>

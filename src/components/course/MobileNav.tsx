@@ -31,7 +31,7 @@ export function MobileNav({ nav }: Props) {
             className="flex items-center gap-2 text-sm font-semibold text-sun-dark hover:text-sun-amber transition-colors"
           >
             <Cpu className="h-4 w-4" />
-            Models
+            AI Model Hub
           </Link>
           <button
             onClick={() => setOpen(true)}
