@@ -11,6 +11,7 @@ URL: https://learngenai.sunmintz.com - deploy: see [DEPLOY.md](../DEPLOY.md)
       and illustrations, new `/learn` curriculum hub + Start learning button, simplified nav; sunmintz orb and product hub, site-wide top nav, home section lock, curriculum sneak peek,
       Terms & Policy, Model Hub favourites). Check by hand first:
   - [ ] Model Hub favourites: star / unstar, select-and-remove, clear all, reset, undo, on a phone too
+  - [ ] Model Hub section menus (not yet deployed): Find a model use cases + filters (platform, access, agent kit...), task types, benchmark skills, news sources + topics; on a phone too
   - [ ] Model Hub "Find a model": try real tasks, drop a wrong need, open / compare from the shortlist; tune the
         keyword rules in `src/lib/models/match.ts` where the shortlist is off
   - [ ] Scroll animations in Chrome and Safari (Firefox shows the static page), and with reduced motion on

@@ -1,14 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import GithubSlugger from "github-slugger";
+import { BookOpen, Brain, Code, Eye, Ruler, ShieldCheck, Sigma, Wrench } from "lucide-react";
 import data from "@/data/benchmarks.json";
 import { cn } from "@/lib/utils";
+import { MenuHeading, MenuItem } from "./Menu";
 
-const CATEGORIES = [...new Set(data.catalog.map((b) => b.category))];
+export const BENCH_CATEGORIES = [...new Set(data.catalog.map((b) => b.category))];
 const asOf = new Date(data.generatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  Coding: Code, "Agents & tool use": Wrench, Reasoning: Brain, Math: Sigma, "Knowledge & facts": BookOpen, Multimodal: Eye, "Long context": Ruler, Security: ShieldCheck,
+};
+const slugger = new GithubSlugger();
+const anchor = Object.fromEntries(data.catalog.map((b) => [b.name, `bench-${slugger.slug(b.name)}`]));
 
-export function Benchmarks({ onModel }: { onModel: (id: string, ids: string[]) => void }) {
-  const [category, setCategory] = useState(CATEGORIES[0]);
+/** Skills to browse by; the open one lists its benchmarks as jump links */
+export function BenchmarksMenu({ category, setCategory }: { category: string; setCategory: (c: string) => void }) {
+  return (
+    <nav aria-label="Benchmark skills" className="space-y-0.5">
+      <MenuHeading>By skill · {data.catalog.length} benchmarks</MenuHeading>
+      {BENCH_CATEGORIES.map((c) => {
+        const list = data.catalog.filter((b) => b.category === c);
+        return (
+          <div key={c}>
+            <MenuItem
+              label={c}
+              icon={ICONS[c]}
+              sub={`Leader: ${list[0].top[0]?.label ?? "-"}`}
+              count={list.length}
+              active={category === c}
+              onClick={() => setCategory(c)}
+            />
+            {category === c && (
+              <ul className="ml-7 my-1 border-l border-glass-card-border">
+                {list.map((b) => (
+                  <li key={b.name}>
+                    {/* Scroll only: the URL hash keeps naming the section (#benchmarks) */}
+                    <button
+                      onClick={() => document.getElementById(anchor[b.name])?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                      className="block w-full truncate pl-3 py-1 text-left text-xs text-sun-muted hover:text-sun-dark"
+                    >
+                      {b.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function Benchmarks({ category, setCategory, onModel }: { category: string; setCategory: (c: string) => void; onModel: (id: string, ids: string[]) => void }) {
   return (
     <section aria-label="Benchmarks">
       <p className="text-xs text-sun-muted mb-3">
@@ -16,8 +61,9 @@ export function Benchmarks({ onModel }: { onModel: (id: string, ids: string[]) =
         <a className="underline" href="https://epoch.ai/benchmarks" target="_blank" rel="noopener noreferrer">Epoch AI</a> (CC BY 4.0), as of {asOf}.
         Scores from different benchmarks are not comparable with each other.
       </p>
-      <div role="tablist" aria-label="Benchmark categories" className="mb-4 flex flex-wrap gap-1.5">
-        {CATEGORIES.map((c) => (
+      {/* Phones and tablets; the left menu takes over from lg */}
+      <div role="tablist" aria-label="Benchmark categories" className="mb-4 flex flex-wrap gap-1.5 lg:hidden">
+        {BENCH_CATEGORIES.map((c) => (
           <button
             key={c}
             role="tab"
@@ -29,12 +75,13 @@ export function Benchmarks({ onModel }: { onModel: (id: string, ids: string[]) =
           </button>
         ))}
       </div>
+      <h2 className="hidden lg:block font-display text-lg font-semibold tracking-[-0.01em] text-sun-dark mb-3">{category}</h2>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data.catalog.filter((b) => b.category === category).map((b) => {
           const ids = b.top.flatMap((r) => ("id" in r && r.id ? [r.id as string] : []));
           const max = b.top[0]?.score || 1;
           return (
-            <article key={b.name} className="rounded-2xl border border-glass-card-border bg-sun-surface p-4">
+            <article key={b.name} id={anchor[b.name]} className="scroll-mt-24 rounded-2xl border border-glass-card-border bg-sun-surface p-4">
               <h2 className="text-sm font-bold text-sun-dark">{b.name}</h2>
               <p className="text-xs text-sun-muted mt-0.5">{b.what}</p>
               <p className="text-[10px] text-sun-muted mt-0.5 mb-2">{b.tested} models tested{b.unit === "%" ? "" : ` · score in ${b.unit}`}</p>
