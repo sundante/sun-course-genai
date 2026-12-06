@@ -5,7 +5,7 @@ import { ModelTracker } from "@/components/models/ModelTracker";
 
 export const metadata: Metadata = {
   title: "AI Model Hub | Learn GenAI",
-  description: "Every LLM from the major labs, newest first: paywalled, open-weight and open-source models with context, price, size and side-by-side compare, plus benchmark leaderboards and the latest model news.",
+  description: "Find a model for your task in plain words, or browse every LLM from the major labs, newest first: paywalled, open-weight and open-source models with context, price, size and side-by-side compare, plus benchmark leaderboards and the latest model news.",
 };
 
 export default function ModelsPage() {

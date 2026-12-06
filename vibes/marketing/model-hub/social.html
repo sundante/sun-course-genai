@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>AI Model Hub - social images</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  /* Site tokens (src/app/globals.css) */
+  :root {
+    --yellow: #FFDA47; --yellow-dim: rgba(255,218,71,.18); --dark: #16161a; --muted: #5b5b66; --subtle: #8a8a94;
+    --amber: #b45309; --bg: #fbfaf7; --surface: #fff; --line: rgba(17,17,17,.09); --gold: #fcbf49; --orange: #f77f00;
+    --coral: #D97757; --coral-dim: rgba(217,119,87,.10); --coral-text: #a84f2f; --green: #047857; --green-dim: rgba(16,185,129,.10);
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -8px rgba(40,30,0,.14);
+    --grid: rgba(17,17,17,.045);
+  }
+  [data-theme="dark"] {
+    --yellow-dim: rgba(255,218,71,.13); --dark: #f2f2f0; --muted: #a1a1aa; --subtle: #71717a; --amber: #fbbf24;
+    --bg: #0b0b0d; --surface: #141417; --line: rgba(255,255,255,.09); --coral: #e08b6c; --coral-dim: rgba(224,139,108,.14);
+    --coral-text: #eda98a; --green: #6ee7b7; --green-dim: rgba(16,185,129,.14);
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -10px rgba(0,0,0,.7); --grid: rgba(255,255,255,.035);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #777; font-family: Inter, system-ui, sans-serif; color: var(--dark); -webkit-font-smoothing: antialiased; }
+  .frame {
+    position: relative; overflow: hidden; background: var(--bg); display: flex; flex-direction: column;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .frame::before { /* one warm wash, top right - no orbs */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(60% 45% at 100% 0%, rgba(252,191,73,.22), transparent 70%);
+  }
+  .frame > * { position: relative; }
+  .display { font-family: "Space Grotesk", sans-serif; letter-spacing: -0.035em; line-height: .98; font-weight: 600; }
+  .grad { background: linear-gradient(90deg, var(--gold), var(--orange)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .eyebrow { font-size: .62em; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--subtle); }
+
+  .brand { display: flex; align-items: center; gap: .45em; font-weight: 600; font-size: 1em; }
+  .brand i { width: .62em; height: .62em; border-radius: 50%; background: var(--orange); display: inline-block; }
+  .tag { margin-left: .4em; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: .2em .7em; font-size: .72em; color: var(--muted); font-weight: 600; }
+  .new { background: var(--coral); color: #fff; border: 0; }
+  .foot { display: flex; align-items: center; justify-content: space-between; font-size: .8em; color: var(--muted); }
+  .foot b { color: var(--dark); font-weight: 600; }
+  .cta { display: inline-flex; align-items: center; gap: .4em; background: var(--dark); color: var(--bg); border-radius: 99px; padding: .55em 1.1em; font-weight: 600; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 1.1em; box-shadow: var(--shadow); }
+  .ask { padding: 1em 1.1em; }
+  .ask .row { display: flex; gap: .8em; align-items: flex-end; margin-top: .5em; }
+  .ask .text { flex: 1; background: var(--bg); border: 1.5px solid var(--orange); border-radius: .75em; padding: .65em .8em; font-size: 1.05em; line-height: 1.35; font-weight: 500; }
+  .ask .text::after { content: ""; display: inline-block; width: 2px; height: 1.1em; background: var(--orange); vertical-align: -.2em; margin-left: 2px; }
+  .btn { background: var(--yellow); color: #18181b; border-radius: 99px; padding: .6em 1.05em; font-weight: 700; white-space: nowrap; font-size: .9em; display: inline-flex; gap: .35em; align-items: center; }
+  .needs { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; font-size: .78em; }
+  .needs span.lbl { color: var(--muted); margin-right: .2em; }
+  .chip { background: var(--yellow-dim); border-radius: 99px; padding: .32em .75em; font-weight: 600; }
+  .chip::after { content: " ✕"; color: var(--subtle); font-size: .8em; }
+
+  .results { display: flex; flex-direction: column; gap: .6em; }
+  .res { display: grid; grid-template-columns: auto 1fr; gap: .2em .8em; padding: .85em 1em; position: relative; overflow: hidden; }
+  .res::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--stripe); }
+  .rank { grid-row: span 2; width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--dark); color: var(--bg); display: grid; place-items: center; font-size: .82em; font-weight: 700; }
+  .res h3 { font-family: "Space Grotesk"; font-size: 1.12em; letter-spacing: -.02em; font-weight: 600; display: flex; align-items: center; gap: .5em; flex-wrap: wrap; }
+  .lab { font-family: Inter; font-size: .68em; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .badge { font-family: Inter; font-size: .6em; letter-spacing: 0; font-weight: 600; padding: .18em .6em; border-radius: 99px; border: 1px solid; }
+  .b-os { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,.3); }
+  .b-paid { background: var(--coral-dim); color: var(--coral-text); border-color: rgba(217,119,87,.3); }
+  .why { display: flex; flex-wrap: wrap; gap: .15em 1em; font-size: .74em; color: var(--muted); }
+  .why span::before { content: "✓ "; color: var(--orange); font-weight: 700; }
+
+  .stat { display: flex; gap: 1.6em; }
+  .stat div b { display: block; font-family: "Space Grotesk"; font-size: 2.1em; letter-spacing: -.03em; font-weight: 600; }
+  .stat div span { font-size: .72em; color: var(--muted); }
+
+  .toggle { position: fixed; top: 12px; right: 12px; z-index: 9; font: 600 13px Inter; border-radius: 99px; padding: 6px 12px; border: 1px solid #0003; background: #fff; cursor: pointer; }
+  .still .toggle, .still .picker { display: none; }
+  .picker { position: fixed; top: 12px; left: 12px; z-index: 9; font: 13px Inter; }
+</style>
+<style>
+  .list { display: flex; flex-direction: column; }
+  .li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .2em 1em; padding: .7em 1em; border-top: 1px solid var(--line); }
+  .li:first-child { border-top: 0; }
+  .li h3 { font-family: "Space Grotesk"; font-size: 1.05em; letter-spacing: -.02em; font-weight: 600; display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
+  .li .meta { font-size: .72em; color: var(--muted); }
+  .li .date { font-size: .72em; color: var(--muted); text-align: right; }
+  .nb { font-family: Inter; font-size: .56em; letter-spacing: .04em; background: var(--coral); color: #fff; border-radius: 99px; padding: .2em .6em; font-weight: 700; }
+  .b-ow { background: var(--yellow-dim); color: var(--amber); border-color: var(--line); }
+  .board { padding: .9em 1em; }
+  .board h4 { font-family: "Space Grotesk"; font-size: .95em; font-weight: 600; letter-spacing: -.01em; }
+  .board p { font-size: .66em; color: var(--muted); margin: .15em 0 .6em; }
+  .bar { display: grid; grid-template-columns: 1.2em 1fr auto; gap: .2em .6em; align-items: center; font-size: .72em; margin-top: .35em; }
+  .bar b { font-weight: 600; } .bar .n { color: var(--subtle); } .bar .s { font-weight: 700; }
+  .bar i { grid-column: 2 / 4; height: .4em; border-radius: 9px; background: var(--yellow-dim); overflow: hidden; display: block; }
+  .bar i::after { content: ""; display: block; height: 100%; width: var(--w); background: var(--yellow); border-radius: 9px; }
+  table { width: 100%; border-collapse: collapse; font-size: .74em; }
+  th, td { text-align: left; padding: .62em .7em; border-top: 1px solid var(--line); vertical-align: top; }
+  thead th { border-top: 0; font-family: "Space Grotesk"; font-size: 1.18em; letter-spacing: -.02em; font-weight: 600; }
+  thead th small { display: block; font-family: Inter; font-size: .62em; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  tbody th { color: var(--subtle); font-weight: 600; font-size: .85em; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+  td.best { background: var(--yellow-dim); font-weight: 700; }
+  td.best::after { content: " ★"; color: var(--orange); }
+  .spec { display: grid; grid-template-columns: 1fr 1fr; gap: .9em 1.4em; padding: 0 1.1em 1.1em; }
+  .spec dt { font-size: .6em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--subtle); }
+  .spec dd { font-weight: 600; font-size: .95em; margin-top: .15em; }
+  .access { display: flex; flex-direction: column; gap: .55em; }
+  .access div { display: grid; grid-template-columns: 9em 1fr; align-items: center; gap: 1em; font-size: .8em; color: var(--muted); }
+  .access .badge { font-size: .85em; justify-self: start; }
+  .pillars { display: grid; gap: .7em; }
+  .pill { display: grid; grid-template-columns: 2.4em 1fr; gap: .1em .9em; align-items: center; padding: .85em 1em; }
+  .pill .ic { grid-row: span 2; width: 2.4em; height: 2.4em; border-radius: .7em; background: var(--yellow-dim); display: grid; place-items: center; font-size: 1em; }
+  .pill b { font-family: "Space Grotesk"; font-size: 1.05em; letter-spacing: -.02em; font-weight: 600; }
+  .pill span { font-size: .74em; color: var(--muted); }
+</style>
+</head>
+<body>
+<button class="toggle" onclick="flip()">Toggle dark</button>
+<select class="picker" onchange="location.search='?v='+this.value"></select>
+<div id="frame" class="frame"></div>
+<script>
+// Real data: src/data/models-seed.json + benchmarks.json, generated 2026-12-05
+const URL_TEXT = "learngenai.sunmintz.com/models";
+const NEWEST = [
+  ["Qwen4 35B A3B", "Qwen", "os", "4 Dec", "35B · 3B active · 1M context"],
+  ["MiniMax M4", "MiniMax", "paid", "3 Dec", "Multimodal reasoning · 1M context"],
+  ["Flint 1.1", "Recursive", "os", "2 Dec", "Coding agents · free tier"],
+  ["GLM 5.4", "Z.ai", "ow", "2 Dec", "Image + video in · 1M context"],
+  ["Amazon Ergo", "Amazon", "ow", "1 Dec", "1.1T params · 1M context"],
+  ["Step 5", "StepFun", "ow", "30 Nov", "Image + video in · reasoning"],
+];
+const BOARDS = [
+  ["SciCode", "Coding: writing code for scientific research problems", [["Claude Fable 5.2", 67.7], ["Claude Opus 5.5", 66.9], ["Gemini 4 Carbon", 64.2]]],
+  ["APEX-Agents", "Agents: multi-step professional work using tools", [["Gemini 4 Carbon", 84.2], ["Gemini 4 Neon", 82.9], ["Gemini 4 Argon", 82.4]]],
+  ["Humanity's Last Exam", "Reasoning: very hard expert questions", [["GPT-6 Astra", 54.8], ["Claude Fable 5.1", 46.5], ["Gemini 3.1 Pro Preview", 46.4]]],
+];
+const B = { os: ["b-os", "Open source"], ow: ["b-ow", "Open weight"], paid: ["b-paid", "Paywalled"] };
+const badge = (a) => `<span class="badge ${B[a][0]}">${B[a][1]}</span>`;
+
+const brand = (extra = "") => `<div class="brand"><i></i>Learn GenAI <span class="tag">AI Model Hub</span>${extra}</div>`;
+const newest = (n = 6, meta = true) => `<div class="card list">${NEWEST.slice(0, n).map(([name, lab, a, date, m]) => `
+  <div class="li"><h3>${name} <span class="nb">NEW</span> ${badge(a)}</h3><span class="date mono">${date}</span>
+  ${meta ? `<span class="meta">${lab} · ${m}</span>` : ""}</div>`).join("")}</div>`;
+const board = ([name, what, rows]) => `<div class="card board"><h4>${name}</h4><p>${what}</p>${rows.map(([l, s], i) => `
+  <div class="bar"><span class="n mono">${i + 1}</span><b>${l}</b><span class="s mono">${s}%</span><i style="--w:${(s / rows[0][1]) * 100}%"></i></div>`).join("")}</div>`;
+const boards = (n = 3) => `<div style="display:grid;gap:.7em">${BOARDS.slice(0, n).map(board).join("")}</div>`;
+const compare = () => `<div class="card" style="padding:.4em .3em"><table>
+  <thead><tr><th></th><th>Claude Opus 5.5<small>Anthropic</small></th><th>Gemini 4 Carbon<small>Google</small></th><th>DeepSeek V4.1 Flash<small>DeepSeek</small></th></tr></thead>
+  <tbody>
+    <tr><th>Access</th><td>${badge("paid")}</td><td>${badge("paid")}</td><td>${badge("os")}</td></tr>
+    <tr><th>Context</th><td>1M</td><td>1.05M</td><td>1.05M</td></tr>
+    <tr><th>$ / 1M in · out</th><td>$4 · $20</td><td>$4 · $20</td><td class="best">$0.02 · $0.20</td></tr>
+    <tr><th>Reads</th><td>Text, image, PDF</td><td class="best">Text, image, audio, video, PDF</td><td>Text, image</td></tr>
+    <tr><th>Coding</th><td class="best">66.9%</td><td>64.2%</td><td>55.9%</td></tr>
+    <tr><th>Agents</th><td>73.5%</td><td class="best">84.2%</td><td>69.8%</td></tr>
+    <tr><th>Reasoning</th><td>90.6%</td><td class="best">96.5%</td><td>93.2%</td></tr>
+  </tbody></table></div>`;
+const profile = () => `<div class="card" style="overflow:hidden">
+  <div style="height:5px;background:#10b981"></div>
+  <div style="padding:1em 1.1em .9em;display:flex;justify-content:space-between;align-items:flex-start;gap:1em">
+    <div><div style="font-size:.72em;color:var(--muted)">Qwen (Alibaba) · released 4 Dec 2026</div>
+    <div class="display" style="font-size:1.6em;margin-top:.2em">Qwen4 35B A3B</div>
+    <div style="margin-top:.45em;display:flex;gap:.5em;align-items:center">${badge("os")}<span style="font-size:.72em;color:var(--muted)">Apache-2.0</span></div></div>
+    <span class="nb" style="font-size:.62em">NEW</span>
+  </div>
+  <dl class="spec">
+    <div><dt>Parameters</dt><dd>35B · 3B active (MoE)</dd></div><div><dt>Context</dt><dd>1M tokens</dd></div>
+    <div><dt>Price / 1M</dt><dd>$0.06 in · $0.36 out</dd></div><div><dt>Reads</dt><dd>Text, image, video</dd></div>
+    <div><dt>Thinks</dt><dd>Reasoning mode</dd></div><div><dt>Hugging Face</dt><dd>33.5K downloads / mo</dd></div>
+  </dl></div>`;
+const access = () => `<div class="access">
+  <div>${badge("paid")}<span>API only - the weights stay with the lab</span></div>
+  <div>${badge("ow")}<span>Download and run it, under the lab's own license</span></div>
+  <div>${badge("os")}<span>Download, run and build on it, OSI license</span></div></div>`;
+const ask = () => `<div class="card ask"><div class="eyebrow">Describe your task</div><div class="row"><div class="text">A coding agent that fixes bugs across a large codebase, budget friendly</div><div class="btn">✦ Find models</div></div></div>`;
+const shortlist = () => `<div class="results">${[["DeepSeek V4.1 Flash", "os", "Coding 55.9% · Agents 69.8% · $0.02 / 1M in"], ["Gemini 4 Carbon", "paid", "Coding 64.2% · Agents 84.2% · 1M context"], ["GLM 5.3 Flash", "os", "Coding 51.6% · $0.15 / 1M in · 1M context"]].map(([n, a, w], i) => `
+  <div class="card res" style="--stripe:${a === "os" ? "#10b981" : "var(--coral)"}"><div class="rank mono">${i + 1}</div><h3>${n} ${badge(a)}</h3><div class="why">${w.split(" · ").map((x) => `<span>${x}</span>`).join("")}</div></div>`).join("")}</div>`;
+const PILLARS = [
+  ["⚡", "Keep up", "Every new model, newest first, from the live catalog"],
+  ["📖", "Learn", "Size, context, price, inputs, license - in plain terms"],
+  ["📊", "Benchmarks", "21 independent leaderboards across 8 skills"],
+  ["⚖️", "Compare", "Up to 6 models side by side"],
+  ["🎯", "Find a model", "Describe your task, get a shortlist with reasons"],
+  ["📰", "News", "Today's AI stories and papers, in one place"],
+];
+const pillars = (n = 6, cols = 1) => `<div class="pillars" style="grid-template-columns:repeat(${cols},1fr)">${PILLARS.slice(0, n).map(([i, b, s]) => `<div class="card pill"><div class="ic">${i}</div><b>${b}</b><span>${s}</span></div>`).join("")}</div>`;
+const foot = (l, r) => `<div class="foot"><span>${l}</span><span class="mono">${r}</span></div>`;
+const slide = (step, title, body, n) => `
+  <div style="padding:72px;display:flex;flex-direction:column;gap:34px;height:100%">
+    ${brand()}
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:30px">
+      <div class="eyebrow" style="font-size:.75em">${step}</div>
+      <h1 class="display" style="font-size:3.1em">${title}</h1>
+      ${body}
+    </div>
+    ${foot("Swipe →", `${n} / 7`)}
+  </div>`;
+const note = (t) => `<p style="font-size:.88em;color:var(--muted);line-height:1.45">${t}</p>`;
+
+const V = {
+  // Feed: Instagram / LinkedIn / Facebook / Threads
+  square: [1080, 1080, 26, () => `
+    <div style="padding:60px 64px;display:flex;flex-direction:column;gap:26px;height:100%">
+      ${brand()}
+      <h1 class="display" style="font-size:3.2em">Every AI model.<br><span class="grad">One hub.</span></h1>
+      <p style="font-size:.95em;color:var(--muted);line-height:1.4;max-width:30em">340 models from 54 labs - keep up with what's new, learn what each one is, check independent benchmarks, compare, and find the right one.</p>
+      ${pillars(6, 2)}
+      <div style="flex:1"></div>
+      <div class="foot"><span><b>${URL_TEXT}</b> · free, no sign-up</span><span class="cta">Explore →</span></div>
+    </div>`],
+  // X / link posts / Bluesky / Reddit
+  landscape: [1200, 675, 21, () => `
+    <div style="padding:50px 56px;display:grid;grid-template-columns:.95fr 1.05fr;gap:44px;height:100%">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        ${brand()}
+        <h1 class="display" style="font-size:3.1em">AI ships weekly.<br><span class="grad">Keep up in one place.</span></h1>
+        <p style="font-size:1.02em;color:var(--muted);line-height:1.45">Every model from the major labs, newest first. Specs in plain terms, independent benchmarks, side-by-side compare, and a finder that shortlists models for your task.</p>
+        <div style="flex:1"></div>
+        <div class="foot" style="justify-content:flex-start;gap:16px"><span class="cta">Explore free →</span><b style="color:var(--dark)">${URL_TEXT}</b></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;justify-content:center;font-size:.92em">
+        <div class="eyebrow">Just landed</div>${newest(4, true)}
+        ${board(BOARDS[1])}
+      </div>
+    </div>`],
+  // Stories / Reels / TikTok / Shorts cover
+  story: [1080, 1920, 30, () => `
+    <div style="padding:110px 72px 100px;display:flex;flex-direction:column;gap:34px;height:100%">
+      ${brand()}
+      <h1 class="display" style="font-size:3.5em;margin-top:20px">340 models.<br>54 labs.<br><span class="grad">Keep up in one place.</span></h1>
+      <div class="eyebrow">Just landed</div>
+      ${newest(4, false)}
+      ${pillars(6, 2)}
+      <div style="flex:1"></div>
+      <div style="text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center">
+        <span class="cta" style="font-size:1.1em">Explore free →</span><b style="font-size:.85em">${URL_TEXT}</b>
+      </div>
+    </div>`],
+  // Carousel, 4:5
+  h1: [1080, 1350, 32, () => `
+    <div style="padding:72px;display:flex;flex-direction:column;gap:40px;height:100%">
+      ${brand()}
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px">
+        <div class="eyebrow" style="font-size:.75em">The problem</div>
+        <h1 class="display" style="font-size:3.9em">AI models ship<br>every week.<br><span class="grad">How do you<br>keep up?</span></h1>
+        <div class="stat"><div><b class="mono">340</b><span>models</span></div><div><b class="mono">54</b><span>labs</span></div><div><b class="mono">34</b><span>new in 30 days</span></div></div>
+      </div>
+      ${foot("Swipe →", "1 / 7")}
+    </div>`],
+  h2: [1080, 1350, 32, () => slide("Keep up", `Every new model,<br><span class="grad">the day it lands.</span>`,
+    newest(6) + note("Newest first, from the live catalog. NEW marks what landed since your last visit. Star your favourite labs to see theirs first."), 2)],
+  h3: [1080, 1350, 32, () => slide("Learn", `Know what<br><span class="grad">you're picking.</span>`,
+    profile() + access(), 3)],
+  h4: [1080, 1350, 26, () => slide("Benchmarks", `Independent scores,<br><span class="grad">not launch claims.</span>`,
+    boards(3) + note("21 leaderboards across 8 skills, from coding and agents to math, long context and security. Data: Epoch AI (CC BY 4.0)."), 4)],
+  h5: [1080, 1350, 32, () => slide("Compare", `Side by side.<br><span class="grad">Up to six.</span>`,
+    compare() + note("Tick any models to line them up: access, context, price, inputs, benchmark scores. ★ marks the best in each row."), 5)],
+  h6: [1080, 1350, 32, () => slide("Find a model", `Not sure?<br><span class="grad">Describe your task.</span>`,
+    ask() + shortlist(), 6)],
+  h7: [1080, 1350, 32, () => `
+    <div style="padding:72px;display:flex;flex-direction:column;gap:36px;height:100%">
+      ${brand()}
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:32px">
+        <h1 class="display" style="font-size:3.2em">Your AI model hub.<br><span class="grad">Free.</span></h1>
+        ${pillars(6, 2)}
+        <div style="display:flex;gap:20px;align-items:center"><span class="cta" style="font-size:1.1em">Explore →</span><b style="font-size:.9em">${URL_TEXT}</b></div>
+      </div>
+      ${foot("Learn GenAI · by sunmintz", "7 / 7")}
+    </div>`],
+};
+
+const p = new URLSearchParams(location.search);
+const v = V[p.get("v")] ? p.get("v") : "square";
+if (p.has("still")) document.body.classList.add("still");
+const theme = p.get("theme") || localStorage.getItem("theme") || "light";
+document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+function flip() {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("theme", t);
+}
+const [w, h, fs, html] = V[v];
+const f = document.getElementById("frame");
+Object.assign(f.style, { width: w + "px", height: h + "px", fontSize: fs + "px" });
+f.innerHTML = html();
+const sel = document.querySelector(".picker");
+sel.innerHTML = Object.keys(V).map((k) => `<option ${k === v ? "selected" : ""}>${k}</option>`).join("");
+</script>
+</body>
+</html>

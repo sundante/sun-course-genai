@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Find a model - social images</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  /* Site tokens (src/app/globals.css) */
+  :root {
+    --yellow: #FFDA47; --yellow-dim: rgba(255,218,71,.18); --dark: #16161a; --muted: #5b5b66; --subtle: #8a8a94;
+    --amber: #b45309; --bg: #fbfaf7; --surface: #fff; --line: rgba(17,17,17,.09); --gold: #fcbf49; --orange: #f77f00;
+    --coral: #D97757; --coral-dim: rgba(217,119,87,.10); --coral-text: #a84f2f; --green: #047857; --green-dim: rgba(16,185,129,.10);
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -8px rgba(40,30,0,.14);
+    --grid: rgba(17,17,17,.045);
+  }
+  [data-theme="dark"] {
+    --yellow-dim: rgba(255,218,71,.13); --dark: #f2f2f0; --muted: #a1a1aa; --subtle: #71717a; --amber: #fbbf24;
+    --bg: #0b0b0d; --surface: #141417; --line: rgba(255,255,255,.09); --coral: #e08b6c; --coral-dim: rgba(224,139,108,.14);
+    --coral-text: #eda98a; --green: #6ee7b7; --green-dim: rgba(16,185,129,.14);
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -10px rgba(0,0,0,.7); --grid: rgba(255,255,255,.035);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #777; font-family: Inter, system-ui, sans-serif; color: var(--dark); -webkit-font-smoothing: antialiased; }
+  .frame {
+    position: relative; overflow: hidden; background: var(--bg); display: flex; flex-direction: column;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .frame::before { /* one warm wash, top right - no orbs */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(60% 45% at 100% 0%, rgba(252,191,73,.22), transparent 70%);
+  }
+  .frame > * { position: relative; }
+  .display { font-family: "Space Grotesk", sans-serif; letter-spacing: -0.035em; line-height: .98; font-weight: 600; }
+  .grad { background: linear-gradient(90deg, var(--gold), var(--orange)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .eyebrow { font-size: .62em; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--subtle); }
+
+  .brand { display: flex; align-items: center; gap: .45em; font-weight: 600; font-size: 1em; }
+  .brand i { width: .62em; height: .62em; border-radius: 50%; background: var(--orange); display: inline-block; }
+  .tag { margin-left: .4em; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: .2em .7em; font-size: .72em; color: var(--muted); font-weight: 600; }
+  .new { background: var(--coral); color: #fff; border: 0; }
+  .foot { display: flex; align-items: center; justify-content: space-between; font-size: .8em; color: var(--muted); }
+  .foot b { color: var(--dark); font-weight: 600; }
+  .cta { display: inline-flex; align-items: center; gap: .4em; background: var(--dark); color: var(--bg); border-radius: 99px; padding: .55em 1.1em; font-weight: 600; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 1.1em; box-shadow: var(--shadow); }
+  .ask { padding: 1em 1.1em; }
+  .ask .row { display: flex; gap: .8em; align-items: flex-end; margin-top: .5em; }
+  .ask .text { flex: 1; background: var(--bg); border: 1.5px solid var(--orange); border-radius: .75em; padding: .65em .8em; font-size: 1.05em; line-height: 1.35; font-weight: 500; }
+  .ask .text::after { content: ""; display: inline-block; width: 2px; height: 1.1em; background: var(--orange); vertical-align: -.2em; margin-left: 2px; }
+  .btn { background: var(--yellow); color: #18181b; border-radius: 99px; padding: .6em 1.05em; font-weight: 700; white-space: nowrap; font-size: .9em; display: inline-flex; gap: .35em; align-items: center; }
+  .needs { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; font-size: .78em; }
+  .needs span.lbl { color: var(--muted); margin-right: .2em; }
+  .chip { background: var(--yellow-dim); border-radius: 99px; padding: .32em .75em; font-weight: 600; }
+  .chip::after { content: " ✕"; color: var(--subtle); font-size: .8em; }
+
+  .results { display: flex; flex-direction: column; gap: .6em; }
+  .res { display: grid; grid-template-columns: auto 1fr; gap: .2em .8em; padding: .85em 1em; position: relative; overflow: hidden; }
+  .res::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--stripe); }
+  .rank { grid-row: span 2; width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--dark); color: var(--bg); display: grid; place-items: center; font-size: .82em; font-weight: 700; }
+  .res h3 { font-family: "Space Grotesk"; font-size: 1.12em; letter-spacing: -.02em; font-weight: 600; display: flex; align-items: center; gap: .5em; flex-wrap: wrap; }
+  .lab { font-family: Inter; font-size: .68em; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .badge { font-family: Inter; font-size: .6em; letter-spacing: 0; font-weight: 600; padding: .18em .6em; border-radius: 99px; border: 1px solid; }
+  .b-os { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,.3); }
+  .b-paid { background: var(--coral-dim); color: var(--coral-text); border-color: rgba(217,119,87,.3); }
+  .why { display: flex; flex-wrap: wrap; gap: .15em 1em; font-size: .74em; color: var(--muted); }
+  .why span::before { content: "✓ "; color: var(--orange); font-weight: 700; }
+
+  .stat { display: flex; gap: 1.6em; }
+  .stat div b { display: block; font-family: "Space Grotesk"; font-size: 2.1em; letter-spacing: -.03em; font-weight: 600; }
+  .stat div span { font-size: .72em; color: var(--muted); }
+
+  .toggle { position: fixed; top: 12px; right: 12px; z-index: 9; font: 600 13px Inter; border-radius: 99px; padding: 6px 12px; border: 1px solid #0003; background: #fff; cursor: pointer; }
+  .still .toggle, .still .picker { display: none; }
+  .picker { position: fixed; top: 12px; left: 12px; z-index: 9; font: 13px Inter; }
+</style>
+</head>
+<body>
+<button class="toggle" onclick="flip()">Toggle dark</button>
+<select class="picker" onchange="location.search='?v='+this.value"></select>
+<div id="frame" class="frame"></div>
+<script>
+// Real output of findModels() (src/lib/models/match.ts) on the 2026-12-05 catalog
+const Q = "A coding agent that fixes bugs across a large codebase, budget friendly";
+const NEEDS = ["Low cost", "Long context", "Coding", "Tool use & agents"];
+const TOP = [
+  { name: "DeepSeek V4.1 Flash", lab: "DeepSeek", access: "os", why: ["Coding 55.9%", "Agents 69.8%", "$0.02 / 1M in", "1M context"] },
+  { name: "Gemini 4 Carbon", lab: "Google", access: "paid", why: ["Coding 64.2%", "Agents 84.2%", "$4 / 1M in", "1M context"] },
+  { name: "GLM 5.3 Flash", lab: "Z.ai", access: "os", why: ["Coding 51.6%", "Agents 52.8%", "$0.15 / 1M in", "1M context"] },
+];
+const URL_TEXT = "learngenai.sunmintz.com/models";
+
+const brand = (extra = "") => `<div class="brand"><i></i>Learn GenAI <span class="tag">AI Model Hub</span>${extra}</div>`;
+const ask = (q = Q) => `<div class="card ask"><div class="eyebrow">Describe your task</div><div class="row"><div class="text">${q}</div><div class="btn">✦ Find models</div></div></div>`;
+const needs = () => `<div class="needs"><span class="lbl">Reading this as:</span>${NEEDS.map((n) => `<span class="chip">${n}</span>`).join("")}</div>`;
+const results = (n = 3, whyN = 4) => `<div class="results">${TOP.slice(0, n).map((m, i) => `
+  <div class="card res" style="--stripe:${m.access === "os" ? "#10b981" : "var(--coral)"}">
+    <div class="rank mono">${i + 1}</div>
+    <h3>${m.name} <span class="lab">${m.lab}</span> <span class="badge ${m.access === "os" ? "b-os" : "b-paid"}">${m.access === "os" ? "Open source" : "Paywalled"}</span></h3>
+    <div class="why">${m.why.slice(0, whyN).map((w) => `<span>${w}</span>`).join("")}</div>
+  </div>`).join("")}</div>`;
+const foot = (cta = "Try it free →") => `<div class="foot"><span><b>${URL_TEXT}</b> · 340 models · 54 labs</span><span class="cta">${cta}</span></div>`;
+
+const V = {
+  // Instagram / LinkedIn / Facebook feed
+  square: [1080, 1080, 25, () => `
+    <div style="padding:60px 64px;display:flex;flex-direction:column;gap:24px;height:100%">
+      ${brand('<span class="tag new">New</span>')}
+      <h1 class="display" style="font-size:3.3em">Describe the task.<br><span class="grad">Get your model.</span></h1>
+      ${ask()}${needs()}${results(3, 4)}
+      <div style="flex:1"></div>${foot()}
+    </div>`],
+  // X / LinkedIn link / Facebook link
+  landscape: [1200, 675, 22, () => `
+    <div style="padding:52px 56px;display:grid;grid-template-columns:0.9fr 1.1fr;gap:44px;height:100%">
+      <div style="display:flex;flex-direction:column;gap:26px">
+        ${brand('<span class="tag new">New</span>')}
+        <h1 class="display" style="font-size:3.05em">Stop scrolling 340 models.<br><span class="grad">Describe your task.</span></h1>
+        <p style="font-size:1.05em;color:var(--muted);line-height:1.45">Say what you are building in plain words. The AI Model Hub reads what it needs and shortlists models - with the reasons, from real benchmarks, price and context.</p>
+        <div style="flex:1"></div>
+        <div class="foot" style="justify-content:flex-start;gap:16px"><span class="cta">Try it free →</span><b style="color:var(--dark)">${URL_TEXT}</b></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;justify-content:center;font-size:.9em">${ask()}${needs()}${results(3, 4)}</div>
+    </div>`],
+  // Stories / Reels / TikTok / Shorts cover
+  story: [1080, 1920, 30, () => `
+    <div style="padding:110px 72px 100px;display:flex;flex-direction:column;gap:34px;height:100%">
+      ${brand('<span class="tag new">New</span>')}
+      <h1 class="display" style="font-size:3.6em;margin-top:30px">340 models.<br>54 labs.<br><span class="grad">Which one is yours?</span></h1>
+      <p style="font-size:1.05em;color:var(--muted);line-height:1.45">Describe your task in plain words. Get a shortlist, with the reasons.</p>
+      ${ask()}${needs()}${results(3, 4)}
+      <div style="flex:1"></div>
+      <div style="text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center">
+        <span class="cta" style="font-size:1.1em">Try it free →</span>
+        <b style="font-size:.85em">${URL_TEXT}</b>
+      </div>
+    </div>`],
+  // Carousel, 4:5 portrait (Instagram / LinkedIn document post)
+  c1: [1080, 1350, 32, () => `
+    <div style="padding:72px;display:flex;flex-direction:column;gap:40px;height:100%">
+      ${brand()}
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px">
+        <div class="eyebrow" style="font-size:.75em">The problem</div>
+        <h1 class="display" style="font-size:4em">A new model<br>ships every week.<br><span class="grad">Which one fits<br>your task?</span></h1>
+        <div class="stat"><div><b class="mono">340</b><span>models tracked</span></div><div><b class="mono">54</b><span>labs</span></div><div><b class="mono">7</b><span>benchmark skills</span></div></div>
+      </div>
+      <div class="foot"><span>Swipe →</span><span class="mono">1 / 4</span></div>
+    </div>`],
+  c2: [1080, 1350, 32, () => `
+    <div style="padding:72px;display:flex;flex-direction:column;gap:40px;height:100%">
+      ${brand()}
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:36px">
+        <div class="eyebrow" style="font-size:.75em">Step 1</div>
+        <h1 class="display" style="font-size:3.3em">Say what you're building.<br><span class="grad">In plain words.</span></h1>
+        ${ask()}
+        <p style="font-size:.95em;color:var(--muted);line-height:1.45">The hub spots what the task needs - images, audio, open weights, a budget, long context, coding or agent skills. Guessed wrong? Tap ✕ to drop it.</p>
+        ${needs()}
+      </div>
+      <div class="foot"><span>Swipe →</span><span class="mono">2 / 4</span></div>
+    </div>`],
+  c3: [1080, 1350, 32, () => `
+    <div style="padding:72px;display:flex;flex-direction:column;gap:36px;height:100%">
+      ${brand()}
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:32px">
+        <div class="eyebrow" style="font-size:.75em">Step 2</div>
+        <h1 class="display" style="font-size:3.3em">A shortlist.<br><span class="grad">With the reasons.</span></h1>
+        ${results(3, 4)}
+        <p style="font-size:.95em;color:var(--muted);line-height:1.45">Ranked on independent benchmark scores, price per token, context length and release date. Open any model, or tick a few to compare side by side.</p>
+      </div>
+      <div class="foot"><span>Swipe →</span><span class="mono">3 / 4</span></div>
+    </div>`],
+  c4: [1080, 1350, 32, () => `
+    <div style="padding:72px;display:flex;flex-direction:column;gap:40px;height:100%">
+      ${brand()}
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:40px">
+        <h1 class="display" style="font-size:4.2em">Find your<br>model in<br><span class="grad">one sentence.</span></h1>
+        <p style="font-size:1.05em;color:var(--muted);line-height:1.45;max-width:24em">Free, no sign-up. Part of the AI Model Hub on Learn GenAI - every LLM from the major labs, benchmarks and model news.</p>
+        <span class="cta" style="font-size:1.15em">Try it free →</span>
+        <b style="font-size:.95em">${URL_TEXT}</b>
+      </div>
+      <div class="foot"><span>Learn GenAI · by sunmintz</span><span class="mono">4 / 4</span></div>
+    </div>`],
+};
+
+const p = new URLSearchParams(location.search);
+const v = V[p.get("v")] ? p.get("v") : "square";
+if (p.has("still")) document.body.classList.add("still");
+const theme = p.get("theme") || localStorage.getItem("theme") || "light";
+document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+function flip() {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("theme", t);
+}
+const [w, h, fs, html] = V[v];
+const f = document.getElementById("frame");
+Object.assign(f.style, { width: w + "px", height: h + "px", fontSize: fs + "px" });
+f.innerHTML = html();
+const sel = document.querySelector(".picker");
+sel.innerHTML = Object.keys(V).map((k) => `<option ${k === v ? "selected" : ""}>${k}</option>`).join("");
+</script>
+</body>
+</html>

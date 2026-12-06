@@ -12,6 +12,8 @@ URL: https://learngenai.sunmintz.com - deploy: see [DEPLOY.md](../DEPLOY.md)
       and illustrations, new `/learn` curriculum hub + Start learning button, simplified nav; sunmintz orb and product hub, site-wide top nav, home section lock, curriculum sneak peek,
       Terms & Policy, Model Hub favourites). Check by hand first:
   - [ ] Model Hub favourites: star / unstar, select-and-remove, clear all, reset, undo, on a phone too
+  - [ ] Model Hub "Find a model": try real tasks, drop a wrong need, open / compare from the shortlist; tune the
+        keyword rules in `src/lib/models/match.ts` where the shortlist is off
   - [ ] Scroll animations in Chrome and Safari (Firefox shows the static page), and with reduced motion on
   - [ ] Dark mode across home, lessons, Model Hub and map
   - [ ] Decide whether `/map` stays (now linked from the home Curriculum section, `/learn` and the sidebar, not the top nav)
@@ -20,6 +22,9 @@ URL: https://learngenai.sunmintz.com - deploy: see [DEPLOY.md](../DEPLOY.md)
   - [ ] Phone and tablet widths, including the ☰ menu
   - [ ] admin@sunmintz.com receives mail
   - [ ] Terms wording reviewed; the first-visit popup says "Each page was reviewed before publishing" - confirm or remove
+
+- [ ] **Launch posts** (`vibes/marketing/`: images + copy per platform): `model-hub/` first, then `find-a-model/` a few
+      days later. Post only after the release is live - Find a model links go to `/models#find`
 
 ## Content
 
@@ -37,6 +42,9 @@ URL: https://learngenai.sunmintz.com - deploy: see [DEPLOY.md](../DEPLOY.md)
 - [ ] Progress tracking ("mark lesson complete", localStorage first)
 
 ## Later
+
+- [ ] AI backend for "Find a model" (an LLM reads the task and ranks the catalog). The site is a static export, so it
+      needs a hosted endpoint first; `findModels()` is the one function to swap
 
 - [ ] Accounts, bookmarks, cross-device progress, discussion threads
 
