@@ -14,9 +14,10 @@ import {
   type Favourites,
 } from "@/lib/models/favourites";
 import seedData from "@/data/models-seed.json";
-import { Benchmarks } from "./Benchmarks";
-import { Finder } from "./Finder";
-import { News } from "./News";
+import { BENCH_CATEGORIES, Benchmarks, BenchmarksMenu } from "./Benchmarks";
+import { Finder, FinderMenu, type FindAsk } from "./Finder";
+import { News, NewsMenu, SOURCE_KEYS, useNewsFeeds, type SourceKey } from "./News";
+import { NO_FILTERS, type FindFilters, type NeedKey } from "@/lib/models/match";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import {
@@ -30,6 +31,7 @@ const HF_KEY = "models-hf"; // { [modelId]: { license, params } }
 const DASH_KEY = "models-dash-open"; // the viewer's last open / close choice
 const FAV_KEY = "models-favourites"; // favourite labs per access section
 const LAB_VIEW_KEY = "models-lab-view"; // "all" | "favourites"
+const NEWS_KEY = "models-news-sources"; // news sources switched on
 const TABS = [["models", "Models"], ["find", "Find a model"], ["benchmarks", "Benchmarks"], ["news", "News"]] as const;
 type TabKey = (typeof TABS)[number][0];
 const SEEN_KEY = "models-last-seen"; // newest `created` the visitor has already seen
@@ -1061,6 +1063,23 @@ export function ModelTracker() {
   const [showFilters, setShowFilters] = useState(false);
   const [tab, setTab] = useState<TabKey>("models");
   const [pulls, setPulls] = useState(0); // bumped by "Check latest" so the news feeds pull again too
+  const feeds = useNewsFeeds(pulls); // pulled as the page opens, not on first click of the tab
+  // Section menus (left column): task types, benchmark skill, news sources and topic
+  const [findAsk, setFindAsk] = useState<FindAsk>(null);
+  const [findFilters, setFindFilters] = useState<FindFilters>(NO_FILTERS);
+  const [benchCat, setBenchCat] = useState(BENCH_CATEGORIES[0]);
+  const [newsSources, setNewsSourcesState] = useState<SourceKey[]>(SOURCE_KEYS);
+  const [newsTopic, setNewsTopic] = useState("all");
+  const toggleNeed = (k: NeedKey) =>
+    setFindAsk((a) => {
+      const needs = a?.needs.includes(k) ? a.needs.filter((n) => n !== k) : [...(a?.needs ?? []), k];
+      return needs.length || a?.query ? { query: a?.query ?? "", needs } : null;
+    });
+  const toggleSource = (k: SourceKey) => {
+    const next = SOURCE_KEYS.filter((x) => (x === k ? !newsSources.includes(k) : newsSources.includes(x)));
+    setNewsSourcesState(next);
+    writeJson(NEWS_KEY, next);
+  };
   // Favourite labs (null until read from storage) and which lab view is showing
   const [favs, setFavsState] = useState<Favourites | null>(null);
   const [labView, setLabViewState] = useState<"all" | "favourites">("all");
@@ -1138,6 +1157,8 @@ export function ModelTracker() {
     if (readJson(DASH_KEY) === true) setDashOpen(true);
     setFavsState(parseFavourites(readJson(FAV_KEY)) ?? defaultFavourites(seed.models));
     if (readJson(LAB_VIEW_KEY) === "favourites") setLabViewState("favourites");
+    const savedSources = readJson<unknown>(NEWS_KEY);
+    if (Array.isArray(savedSources)) setNewsSourcesState(SOURCE_KEYS.filter((k) => savedSources.includes(k)));
     const hash = TABS.find(([k]) => `#${k}` === window.location.hash);
     if (hash) setTab(hash[0]);
     const cache = readJson<{ checkedAt: number; models: Model[] }>(CACHE_KEY);
@@ -1295,6 +1316,13 @@ export function ModelTracker() {
     />
   );
 
+  const findMenu = (
+    <FinderMenu models={models} asked={findAsk} onToggle={toggleNeed} onClear={() => setFindAsk(null)} />
+  );
+  const newsMenu = (
+    <NewsMenu feeds={feeds} models={models} sources={newsSources} onToggleSource={toggleSource} topic={newsTopic} setTopic={setNewsTopic} />
+  );
+
   const selectedLab = allLabs.find((l) => l.key === lab);
   const labModels = lab === "all" ? [] : (byLab.get(lab) ?? []);
   const emptyState = (
@@ -1362,6 +1390,9 @@ export function ModelTracker() {
               />
             </>
           )}
+          {tab === "find" && findMenu}
+          {tab === "benchmarks" && <BenchmarksMenu category={benchCat} setCategory={setBenchCat} />}
+          {tab === "news" && newsMenu}
         </div>
       </aside>
 
@@ -1499,10 +1530,13 @@ export function ModelTracker() {
           </div>
         )}
 
-        {tab === "find" && <Finder models={models} renderCard={(m, list) => card(m, list, { metric: undefined })} />}
-        {tab === "benchmarks" && <Benchmarks onModel={(id, ids) => openDetail(id, ids.flatMap((i) => models.find((m) => m.id === i) ?? []))} />}
-        {/* Always mounted, so news is pulled as the page opens, not on first click of the tab */}
-        <div hidden={tab !== "news"}><News models={models} onModel={openDetail} pulls={pulls} /></div>
+        {tab === "find" && (
+          <Finder models={models} asked={findAsk} setAsked={setFindAsk} filters={findFilters} setFilters={setFindFilters} menu={findMenu} renderCard={(m, list) => card(m, list, { metric: undefined })} />
+        )}
+        {tab === "benchmarks" && (
+          <Benchmarks category={benchCat} setCategory={setBenchCat} onModel={(id, ids) => openDetail(id, ids.flatMap((i) => models.find((m) => m.id === i) ?? []))} />
+        )}
+        {tab === "news" && <News feeds={feeds} models={models} sources={newsSources} topic={newsTopic} menu={newsMenu} onModel={openDetail} />}
 
         <div ref={belowRef} hidden={tab !== "models"} className="mt-6 space-y-8 [&[hidden]]:hidden">
           {lab === "all" && labView === "favourites" ? (

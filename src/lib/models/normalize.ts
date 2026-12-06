@@ -19,6 +19,9 @@ export interface Model {
   input: string[];
   output: string[];
   reasoning: boolean;
+  tools: boolean; // function / tool calling - what agent kits need
+  structured: boolean; // structured (JSON schema) output
+  hosts?: string[]; // where it is served, e.g. "amazon-bedrock", "groq" (build time, OpenRouter endpoints)
   cutoff: string | null;
   hf: string | null; // Hugging Face repo id, set when weights are published
   license: string | null;
@@ -75,6 +78,48 @@ export const epochKey = (version: string) => squash(version.replace(/_[a-z]+$/i,
 export const modelKeys = (m: Pick<Model, "id" | "name">) => [squash(m.id.split("/")[1] ?? m.id), squash(m.name.replace(/^[^:]+:\s*/, ""))];
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/models";
+export const endpointsUrl = (id: string) => `${OPENROUTER_URL}/${id}/endpoints`;
+
+/** Hosts serving a model, from OpenRouter's /models/<id>/endpoints: "google-vertex/global" -> "google-vertex" */
+export function parseEndpoints(json: unknown): string[] {
+  const eps = (json as { data?: { endpoints?: { tag?: string; provider_name?: string }[] } })?.data?.endpoints ?? [];
+  const keys = eps.map((e) => (e.tag ?? e.provider_name ?? "").split("/")[0].toLowerCase().replace(/\s+/g, "-")).filter(Boolean);
+  return [...new Set(keys)].sort();
+}
+
+const HOST_NAMES: Record<string, string> = {
+  "amazon-bedrock": "Amazon Bedrock",
+  "google-vertex": "Google Vertex AI",
+  "google-ai-studio": "Google AI Studio",
+  azure: "Microsoft Azure",
+  openai: "OpenAI API",
+  anthropic: "Anthropic API",
+  groq: "Groq",
+  cerebras: "Cerebras",
+  "together": "Together AI",
+  fireworks: "Fireworks",
+  deepinfra: "DeepInfra",
+  cloudflare: "Cloudflare Workers AI",
+  sambanova: "SambaNova",
+  nebius: "Nebius",
+  novita: "Novita",
+  mistral: "Mistral API",
+  deepseek: "DeepSeek API",
+  xai: "xAI API",
+  alibaba: "Alibaba Cloud",
+  "claude-on-aws": "Claude on AWS",
+  "z-ai": "Z.ai API",
+  siliconflow: "SiliconFlow",
+  digitalocean: "DigitalOcean",
+  coreweave: "CoreWeave",
+  primeintellect: "Prime Intellect",
+  akashml: "AkashML",
+  baidu: "Baidu Qianfan",
+  cohere: "Cohere API",
+  moonshotai: "Moonshot AI API",
+  minimax: "MiniMax API",
+};
+export const hostName = (key: string) => HOST_NAMES[key] ?? key.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 export const hfUrl = (repo: string) => `https://huggingface.co/api/models/${repo}`;
 
 export const ACCESS_LABEL: Record<Access, string> = {
@@ -207,6 +252,8 @@ export function normalizeOpenRouter(data: OpenRouterModel[]): Model[] {
       input: m.architecture?.input_modalities ?? ["text"],
       output: m.architecture?.output_modalities ?? ["text"],
       reasoning: (m.supported_parameters ?? []).includes("reasoning"),
+      tools: (m.supported_parameters ?? []).includes("tools"),
+      structured: (m.supported_parameters ?? []).some((p) => p === "structured_outputs" || p === "response_format"),
       cutoff: m.knowledge_cutoff ?? null,
       hf,
       license: null,
@@ -261,7 +308,7 @@ export function mergeModels(seed: Model[], live: Model[]): Model[] {
     const old = known.get(m.id);
     if (!old) return m;
     const hf = old.hf ? { license: old.license, params: old.params, downloads: old.downloads, likes: old.likes } : {};
-    return withHf(old.bench ? { ...m, bench: old.bench } : m, hf);
+    return withHf({ ...m, ...(old.bench && { bench: old.bench }), ...(old.hosts && { hosts: old.hosts }) }, hf);
   });
   return sortNewest(merged);
 }

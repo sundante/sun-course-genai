@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import {
-  BENCHMARKS, EPOCH_URL, OPENROUTER_URL, epochKey, hfUrl, modelKeys, normalizeOpenRouter, parseHf, withHf, sortNewest,
+  BENCHMARKS, EPOCH_URL, OPENROUTER_URL, endpointsUrl, epochKey, hfUrl, modelKeys, normalizeOpenRouter, parseEndpoints, parseHf, withHf, sortNewest,
 } from "../src/lib/models/normalize.ts";
 
 const OUT = path.join(process.cwd(), "src/data/models-seed.json");
@@ -29,6 +29,16 @@ for (let i = 0; i < open.length; i += 8) {
   }));
 }
 models = models.map((m) => (info.has(m.id) ? withHf(m, info.get(m.id)) : m));
+
+// Where each model is served (Bedrock, Vertex, Azure, Groq...), 8 at a time; a failed lookup leaves it unknown
+for (let i = 0; i < models.length; i += 8) {
+  await Promise.all(models.slice(i, i + 8).map(async (m) => {
+    try {
+      const r = await fetch(endpointsUrl(m.id));
+      if (r.ok) m.hosts = parseEndpoints(await r.json());
+    } catch { /* unknown */ }
+  }));
+}
 
 // Quote-aware CSV -> array of row objects
 function parseCsv(text) {

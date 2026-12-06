@@ -153,3 +153,34 @@ test("find: naming a lab keeps to that lab; fuzzy names match", () => {
   assert.equal(ids("gpt")[0], "openai/gpt-x");
   assert.deepEqual(ids("zzzz"), []);
 });
+
+import { NO_FILTERS, filterFn, countFilters } from "../src/lib/models/match.ts";
+import { parseEndpoints } from "../src/lib/models/normalize.ts";
+
+test("find filters: access, platform, agent kit, one GPU, price", () => {
+  const F = [
+    mm("openai/a", { tools: true, hosts: ["azure", "openai"], priceIn: 2 }),
+    mm("anthropic/b", { tools: true, structured: true, hosts: ["amazon-bedrock", "anthropic"] }),
+    mm("qwen/c", { hf: "Qwen/c", access: "open-source", params: 8e9, tools: false, hosts: ["groq"], priceIn: 0.05 }),
+    mm("meta/d", { hf: "meta/d", access: "open-weight", params: 70e9, tools: true, hosts: ["amazon-bedrock", "groq"] }),
+  ];
+  const pick = (f) => F.filter(filterFn({ ...NO_FILTERS, ...f }, NOW)).map((m) => m.id);
+  assert.deepEqual(pick({ access: "open-source" }), ["qwen/c"]);
+  assert.deepEqual(pick({ host: "amazon-bedrock" }), ["anthropic/b", "meta/d"]);
+  assert.deepEqual(pick({ kit: "any" }), ["openai/a", "anthropic/b", "meta/d"]);
+  assert.deepEqual(pick({ kit: "anthropic" }), ["anthropic/b"]);
+  assert.deepEqual(pick({ local: true }), ["qwen/c"]);
+  assert.deepEqual(pick({ maxPrice: 0.5 }), ["qwen/c"]);
+  assert.equal(countFilters({ ...NO_FILTERS, host: "groq", tools: true }), 2);
+  // filters alone give a shortlist; with no filters and no ask there is none
+  assert.deepEqual(findModels("", F, { now: NOW, filters: { ...NO_FILTERS, host: "groq" } }).map((r) => r.model.id).sort(), ["meta/d", "qwen/c"]);
+  assert.deepEqual(findModels("", F, { now: NOW, filters: NO_FILTERS }), []);
+});
+
+test("hosts from OpenRouter endpoints, deduped; live refresh keeps them", () => {
+  assert.deepEqual(parseEndpoints({ data: { endpoints: [{ tag: "google-vertex/global" }, { tag: "azure" }, { tag: "anthropic/fast" }, { tag: "anthropic" }] } }),
+    ["anthropic", "azure", "google-vertex"]);
+  assert.deepEqual(parseEndpoints(null), []);
+  const seed = [{ ...mm("x/y"), hosts: ["groq"] }];
+  assert.deepEqual(mergeModels(seed, [mm("x/y")])[0].hosts, ["groq"]);
+});
