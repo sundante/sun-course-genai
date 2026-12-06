@@ -5,8 +5,8 @@ The whole hub: keep up, learn, benchmarks, compare, find a model, news. The Find
 
 Link: https://learngenai.sunmintz.com/models
 
-Images in `png/`, light and dark of each. Edit `social.html` (open it in a browser, `?v=square|landscape|story|h1..h7`,
-toggle dark top right) and re-render with the command in `../find-a-model/POSTS.md` (swap the folder and `v`).
+Images in `png/`, light theme only. Edit `social.html` (open it in a browser, `?v=square|landscape|story|h1..h7`,
+keep the light theme) and re-render with the command in `../find-a-model/POSTS.md` (swap the folder and `v`).
 
 | Image | Size | Use on |
 |---|---|---|

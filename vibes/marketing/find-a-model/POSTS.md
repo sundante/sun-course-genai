@@ -2,7 +2,7 @@
 
 Link: https://learngenai.sunmintz.com/models#find (opens the Find a model section directly)
 
-Images in `png/`, light and dark of each. Re-render after editing `social.html` (open it in a browser, `?v=square|landscape|story|c1..c4`, toggle dark top right):
+Images in `png/`, light theme only. Re-render after editing `social.html` (open it in a browser, `?v=square|landscape|story|c1..c4`):
 
 ```sh
 C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
