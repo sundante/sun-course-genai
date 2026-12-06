@@ -113,3 +113,43 @@ test("favourites: stored values are validated", () => {
   assert.equal(parseFavourites({ paid: [] }), null);
   assert.deepEqual(parseFavourites({ paid: ["x", "x", 3], "open-weight": [], "open-source": [] }), { paid: ["x"], "open-weight": [], "open-source": [] });
 });
+
+import { detectNeeds, findModels, namedLabs } from "../src/lib/models/match.ts";
+
+const NOW = 1_800_000_000;
+const mm = (id, o = {}) => ({
+  id, name: `Lab: ${id}`, description: "", provider: id.split("/")[0], created: NOW - 86400, context: 128000,
+  priceIn: 1, priceOut: 4, free: false, input: ["text"], output: ["text"], reasoning: false, hf: null,
+  license: null, downloads: null, tier: "balanced", ...o,
+});
+const MM = [
+  mm("openai/gpt-x", { name: "OpenAI: GPT X", input: ["text", "image"], bench: { coding: 60 } }),
+  mm("qwen/qwen-coder", { name: "Qwen: Qwen Coder", hf: "Qwen/Coder", license: "apache-2.0", description: "agentic coding model", bench: { coding: 40 } }),
+  mm("qwen/qwen-flash", { name: "Qwen: Qwen Flash", hf: "Qwen/Flash", priceIn: 0.02, priceOut: 0.1, tier: "fast" }),
+  mm("google/imagen", { name: "Google: Imagen", output: ["image"] }),
+];
+const ids = (q, o) => findModels(q, MM, { now: NOW, ...o }).map((r) => r.model.id);
+
+test("find: needs from plain words", () => {
+  assert.deepEqual(detectNeeds("read totals from scanned invoices cheaply"), ["vision", "cheap"]);
+  assert.deepEqual(detectNeeds("generate a logo for my startup"), ["imagegen"]);
+  assert.deepEqual(detectNeeds("self-host a coding agent"), ["open", "coding", "agents"]);
+  assert.deepEqual(detectNeeds("free-form notes"), []);
+});
+
+test("find: hard needs filter, skills rank, image models only when asked", () => {
+  assert.deepEqual(ids("understand screenshots"), ["openai/gpt-x"]);
+  assert.deepEqual(ids("draw a poster"), ["google/imagen"]);
+  assert.deepEqual(ids("debug my python").slice(0, 2), ["openai/gpt-x", "qwen/qwen-coder"]);
+  assert.deepEqual(ids("run it on our own servers, write code"), ["qwen/qwen-coder", "qwen/qwen-flash"]);
+  assert.equal(ids("cheap and fast replies")[0], "qwen/qwen-flash");
+  // a dropped guess no longer filters
+  assert.equal(ids("understand screenshots", { needs: [] }).length, 0);
+});
+
+test("find: naming a lab keeps to that lab; fuzzy names match", () => {
+  assert.deepEqual(namedLabs("qwen for coding", MM), ["qwen"]);
+  assert.deepEqual(ids("qwen coder"), ["qwen/qwen-coder", "qwen/qwen-flash"]);
+  assert.equal(ids("gpt")[0], "openai/gpt-x");
+  assert.deepEqual(ids("zzzz"), []);
+});

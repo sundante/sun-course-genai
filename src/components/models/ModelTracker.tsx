@@ -15,6 +15,7 @@ import {
 } from "@/lib/models/favourites";
 import seedData from "@/data/models-seed.json";
 import { Benchmarks } from "./Benchmarks";
+import { Finder } from "./Finder";
 import { News } from "./News";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ const HF_KEY = "models-hf"; // { [modelId]: { license, params } }
 const DASH_KEY = "models-dash-open"; // the viewer's last open / close choice
 const FAV_KEY = "models-favourites"; // favourite labs per access section
 const LAB_VIEW_KEY = "models-lab-view"; // "all" | "favourites"
-const TABS = [["models", "Models"], ["benchmarks", "Benchmarks"], ["news", "News"]] as const;
+const TABS = [["models", "Models"], ["find", "Find a model"], ["benchmarks", "Benchmarks"], ["news", "News"]] as const;
 type TabKey = (typeof TABS)[number][0];
 const SEEN_KEY = "models-last-seen"; // newest `created` the visitor has already seen
 const DAY = 86400;
@@ -1319,6 +1320,7 @@ export function ModelTracker() {
             label="Sections"
             value={tab}
             onChange={pickTab}
+            cols={2}
             options={TABS.map(([k, label]) => ({ value: k, label }))}
           />
           {tab === "models" && (
@@ -1367,7 +1369,7 @@ export function ModelTracker() {
         {/* Phones and tablets: title and sections up top, the sidebar is hidden */}
         <div className="lg:hidden mb-3 space-y-3">
           <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-sun-dark">AI Model Hub</h1>
-          <div role="tablist" aria-label="Sections" className="flex gap-1">
+          <div role="tablist" aria-label="Sections" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {TABS.map(([k, label]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => pickTab(k)} className={pill(tab === k)}>{label}</button>
             ))}
@@ -1497,6 +1499,7 @@ export function ModelTracker() {
           </div>
         )}
 
+        {tab === "find" && <Finder models={models} renderCard={(m, list) => card(m, list, { metric: undefined })} />}
         {tab === "benchmarks" && <Benchmarks onModel={(id, ids) => openDetail(id, ids.flatMap((i) => models.find((m) => m.id === i) ?? []))} />}
         {/* Always mounted, so news is pulled as the page opens, not on first click of the tab */}
         <div hidden={tab !== "news"}><News models={models} onModel={openDetail} pulls={pulls} /></div>
