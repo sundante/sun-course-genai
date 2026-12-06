@@ -7,7 +7,6 @@ URL: https://learngenai.sunmintz.com - deploy: see [DEPLOY.md](../DEPLOY.md)
 
 ## In progress
 
-- [ ] **Ship the SSH deploy**: set the GitHub secrets, then merge `dev` to `main`.
 - [ ] **Release the 2026-12-05 site changes** (redesign: new tokens, display font, agent-first home page with scroll motion
       and illustrations, new `/learn` curriculum hub + Start learning button, simplified nav; sunmintz orb and product hub, site-wide top nav, home section lock, curriculum sneak peek,
       Terms & Policy, Model Hub favourites). Check by hand first:
